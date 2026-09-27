@@ -2286,7 +2286,7 @@ function clearTextInputs() {
 }
 
 /**
- * URL'den içerik (HTML veya düz metin). CORS engelinde proxy ile yeniden dener.
+ * URL'den yalnızca okunabilir haber/makale metnini çeker (menü, link, reklam yok).
  */
 async function fetchContentFromUrl() {
   if (!requireAuth(1)) return;
@@ -2312,106 +2312,262 @@ async function fetchContentFromUrl() {
   }
 
   if (statusEl) {
-    statusEl.textContent = "⏳ İçerik çekiliyor…";
+    statusEl.textContent = "⏳ Haber metni çıkarılıyor…";
     statusEl.style.color = "var(--accent2)";
   }
 
-  const tryFetch = async (fetchUrl) => {
-    const res = await fetch(fetchUrl, {
-      mode: "cors",
-      credentials: "omit",
-      cache: "no-store",
-    });
-    if (!res.ok) throw new Error(String(res.status));
-    return res;
+  const fetchWithTimeout = async (fetchUrl, timeoutMs, extraHeaders) => {
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = setTimeout(function () {
+      try { if (ctrl) ctrl.abort(); } catch (e) { /* ignore */ }
+    }, timeoutMs || 15000);
+    try {
+      const res = await fetch(fetchUrl, {
+        mode: "cors",
+        credentials: "omit",
+        cache: "no-store",
+        signal: ctrl ? ctrl.signal : undefined,
+        headers: Object.assign(
+          { Accept: "text/html,text/plain,*/*" },
+          extraHeaders || {},
+        ),
+      });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res;
+    } finally {
+      clearTimeout(timer);
+    }
   };
 
-  let res;
+  /** Markdown / ham metinden yalnız okuma metni bırak */
+  const cleanArticleText = (txt) => {
+    let t = String(txt || "");
+
+    // Jina meta
+    t = t.replace(/^(Title:|URL Source:|Published Time:|Warning:|Markdown Content:|Description:|Author:|Hostname:).*(\r?\n)*/gim, "");
+
+    // Görseller ve markdown linkler → yalnız görünen yazı
+    t = t.replace(/!\[[^\]]*\]\([^)]+\)/g, "");
+    t = t.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+
+    // Satır başı markdown başlık/işaretleri
+    t = t.replace(/^#{1,6}\s+/gm, "");
+    t = t.replace(/^\s{0,3}>\s?/gm, "");
+    t = t.replace(/^\s*[-*+]\s+/gm, "");
+    t = t.replace(/^\s*\d+\.\s+/gm, "");
+    t = t.replace(/(\*\*|__)(.*?)\1/g, "$2");
+    t = t.replace(/(\*|_)(.*?)\1/g, "$2");
+    t = t.replace(/`([^`]+)`/g, "$1");
+
+    // Düz URL / e-posta satırları ve parçaları
+    t = t.replace(/https?:\/\/[^\s)\]>"']+/gi, "");
+    t = t.replace(/www\.[^\s)\]>"']+/gi, "");
+    t = t.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "");
+
+    // Navigasyon / UI gürültüsü (çok dilli)
+    const junkLine =
+      /^(share|paylaş|cookie|çerez|subscribe|abone|newsletter|related|ilgili|comment|yorum|login|giriş|sign in|menu|menü|home|ana sayfa|follow us|bizi takip|advertisement|reklam|cookies?|privacy|gizlilik|terms|koşullar|skip to|içeriğe atla|read more|devamını oku|all rights reserved|copyright|©|\|{2,}|\.{3,})$/i;
+
+    const lines = t.split(/\r?\n/);
+    const kept = [];
+    for (let i = 0; i < lines.length; i++) {
+      let line = lines[i].replace(/\s+/g, " ").trim();
+      if (!line) {
+        if (kept.length && kept[kept.length - 1] !== "") kept.push("");
+        continue;
+      }
+      // Çok kısa menü parçaları / yalnız noktalama
+      if (line.length < 3) continue;
+      if (junkLine.test(line)) continue;
+      // Link oranı yüksek satır (eski menü kalıntısı)
+      const words = line.split(/\s+/).filter(Boolean);
+      if (words.length <= 4 && /^(Home|News|Sport|Politics|World|Video|Live|More)$/i.test(line)) continue;
+      // Neredeyse yalnız pipe / tire ile ayrılmış menü
+      if ((line.match(/\|/g) || []).length >= 2) continue;
+      if ((line.match(/\//g) || []).length >= 3 && line.length < 80) continue;
+      kept.push(line);
+    }
+
+    t = kept.join("\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .replace(/[ \t]{2,}/g, " ")
+      .trim();
+
+    return t;
+  };
+
+  /** HTML'den makale gövdesini seçip paragraf metnini al */
+  const extractReadableText = (html) => {
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.querySelectorAll(
+      [
+        "script", "style", "noscript", "iframe", "svg", "canvas", "video", "audio",
+        "nav", "header", "footer", "aside", "form", "button", "input", "select", "textarea",
+        "figure", "figcaption", "picture", "source",
+        "[role='navigation']", "[role='banner']", "[role='contentinfo']", "[role='complementary']",
+        "[aria-hidden='true']",
+        ".nav", ".navbar", ".menu", ".sidebar", ".share", ".social", ".cookie", ".ads",
+        ".advertisement", ".related", ".comments", ".comment", ".newsletter", ".breadcrumb",
+        ".pagination", ".tags", ".tag-list", ".author-box", ".promo", ".widget",
+        "#comments", "#sidebar", "#menu", "#nav",
+      ].join(", ")
+    ).forEach(function (el) {
+      try { el.remove(); } catch (e) { /* ignore */ }
+    });
+
+    const candidates = [
+      doc.querySelector("article"),
+      doc.querySelector("[itemprop='articleBody']"),
+      doc.querySelector(".article-body, .article__body, .article-content, .story-body, .story__body"),
+      doc.querySelector(".post-content, .entry-content, .entry__content, .content__article-body"),
+      doc.querySelector("main article, main .content, [role='main'] article"),
+      doc.querySelector("main"),
+      doc.querySelector("[role='main']"),
+      doc.querySelector("#content, .content"),
+      doc.body,
+    ].filter(Boolean);
+
+    let best = "";
+    for (let i = 0; i < candidates.length; i++) {
+      const root = candidates[i];
+      // Önce paragrafları birleştir (link listelerinden kaçın)
+      const paras = Array.from(root.querySelectorAll("p, h1, h2, h3, li"))
+        .map(function (el) { return (el.innerText || "").replace(/\s+/g, " ").trim(); })
+        .filter(function (p) {
+          if (!p || p.length < 25) return false;
+          if (/^https?:\/\//i.test(p)) return false;
+          return true;
+        });
+      let text = paras.join("\n\n");
+      if (!text || text.length < 80) {
+        text = (root.innerText || "").trim();
+      }
+      if (text.length > best.length) best = text;
+      // İyi bir makale bulunduysa dur
+      if (best.length > 400 && paras.length >= 2) break;
+    }
+
+    return cleanArticleText(best || "");
+  };
+
+  // Jina Reader önce: haber siteleri için en temiz düz metin
+  const candidates = [
+    {
+      label: "jina",
+      url: "https://r.jina.ai/" + parsed.href,
+      kind: "jina",
+      headers: {
+        Accept: "text/plain",
+        "X-Return-Format": "text",
+        "X-Retain-Images": "none",
+        "X-With-Images-Summary": "false",
+        "X-With-Links-Summary": "false",
+      },
+    },
+    { label: "doğrudan", url: parsed.href, kind: "html" },
+    {
+      label: "codetabs",
+      url: "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(parsed.href),
+      kind: "html",
+    },
+    {
+      label: "corsproxy.org",
+      url: "https://corsproxy.org/?" + encodeURIComponent(parsed.href),
+      kind: "html",
+    },
+    {
+      label: "allorigins",
+      url: "https://api.allorigins.win/raw?url=" + encodeURIComponent(parsed.href),
+      kind: "html",
+    },
+  ];
+
+  let text = "";
   let usedProxy = false;
-  try {
-    res = await tryFetch(parsed.href);
-  } catch (e1) {
+  let lastError = null;
+
+  for (let i = 0; i < candidates.length; i++) {
+    const c = candidates[i];
+    if (statusEl) {
+      statusEl.textContent =
+        i === 0
+          ? "⏳ Haber metni çıkarılıyor…"
+          : "⏳ Alternatif deneniyor (" + c.label + ")…";
+    }
     try {
-      const proxy =
-        "https://corsproxy.io/?" + encodeURIComponent(parsed.href);
-      res = await tryFetch(proxy);
-      usedProxy = true;
-    } catch (e2) {
-      try {
-        const proxy2 =
-          "https://api.allorigins.win/raw?url=" +
-          encodeURIComponent(parsed.href);
-        res = await tryFetch(proxy2);
-        usedProxy = true;
-      } catch (e3) {
+      const res = await fetchWithTimeout(
+        c.url,
+        c.kind === "jina" ? 28000 : 12000,
+        c.headers,
+      );
+      const ct = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+
+      if (ct.includes("application/pdf")) {
         if (statusEl) statusEl.textContent = "";
         showToastMessage(
-          "Adrese doğrudan erişilemedi (CORS / ağ). Başka bir sayfa veya .txt bağlantısı deneyin.",
+          "Bu bağlantı doğrudan PDF dosyası. Lütfen «PDF Yükle» sekmesinden dosyayı seçin.",
         );
         return;
       }
-    }
-  }
 
-  const ct = (res.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-  let text = "";
+      let body = await res.text();
+      if (!body || !String(body).trim()) throw new Error("Boş yanıt");
 
-  try {
-    if (ct.includes("text/html") || ct === "" || ct.includes("application/xhtml")) {
-      const html = await res.text();
-      const doc = new DOMParser().parseFromString(html, "text/html");
-      const body = doc.body;
-      text = body ? body.innerText : "";
-      if (!text.trim()) text = html.replace(/<[^>]+>/g, " ");
-    } else if (ct.includes("text/plain")) {
-      text = await res.text();
-    } else if (ct.includes("application/pdf")) {
-      if (statusEl) statusEl.textContent = "";
-      showToastMessage(
-        "Bu bağlantı doğrudan PDF dosyası. Lütfen «PDF Yükle» sekmesinden dosyayı seçin.",
-      );
-      return;
-    } else {
-      text = await res.text();
-      if (/^\s*</.test(text)) {
-        const doc = new DOMParser().parseFromString(text, "text/html");
-        text = doc.body ? doc.body.innerText : text;
+      if (c.kind === "jina") {
+        text = cleanArticleText(body);
+      } else if (
+        ct.includes("text/html") ||
+        ct === "" ||
+        ct.includes("application/xhtml") ||
+        /^\s*</.test(body)
+      ) {
+        text = extractReadableText(body);
+      } else {
+        text = cleanArticleText(body);
       }
-    }
-  } catch (err) {
-    if (statusEl) statusEl.textContent = "";
-    showToastMessage("İçerik okunamadı: " + (err.message || err));
-    return;
-  }
 
-  text = String(text || "")
-    .replace(/\u00a0/g, " ")
-    .replace(/\r\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+      if (text.length < 60) throw new Error("Çıkarılan metin çok kısa / gürültülü");
+
+      usedProxy = c.kind !== "html" || i > 0;
+      // "doğrudan" başarılıysa usedProxy false
+      if (c.label === "doğrudan") usedProxy = false;
+      lastError = null;
+      break;
+    } catch (err) {
+      lastError = err;
+      text = "";
+    }
+  }
 
   if (!text) {
-    if (statusEl) statusEl.textContent = "";
+    if (statusEl) {
+      statusEl.textContent = "❌ İçerik alınamadı.";
+      statusEl.style.color = "var(--error)";
+    }
     showToastMessage(
-      "Sayfadan çıkarılabilir metin bulunamadı. Başka bir adres deneyin.",
+      "Haber metni çıkarılamadı. Doğrudan haber sayfası linkini deneyin." +
+        (lastError && lastError.message ? " (" + lastError.message + ")" : ""),
     );
     return;
   }
 
   if (statusEl) {
     statusEl.textContent = usedProxy
-      ? "✅ İçerik alındı (proxy üzerinden)."
-      : "✅ İçerik alındı.";
+      ? "✅ Haber metni hazır."
+      : "✅ Haber metni hazır.";
     statusEl.style.color = "var(--success)";
   }
-  document.getElementById("input-text").value = text;
+
+  const inputText = document.getElementById("input-text");
+  if (inputText) inputText.value = text;
+
   currentReadingWorkMeta = {
     sourceType: "url",
     sourceId: parsed.href,
     title: parsed.hostname,
   };
   processAndRenderText();
-  showToastMessage("✅ Metin okuma alanına aktarıldı.");
+  showToastMessage("✅ Yalnız metin okuma alanına aktarıldı.");
 }
 
 let _pdfWorkerConfigured = false;
@@ -6121,7 +6277,18 @@ window.switchMainTab = function (tabName, opts) {
     opts = opts || {};
     document.querySelectorAll('.main-tab-btn').forEach(btn => btn.classList.remove('active'));
     const activeBtn = document.getElementById('mtab-' + tabName);
-    if (activeBtn) activeBtn.classList.add('active');
+    if (activeBtn) {
+        activeBtn.classList.add('active');
+        try {
+            activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        } catch (e) { /* ignore */ }
+    }
+    if (typeof window.syncMobileNavLabel === 'function') {
+        window.syncMobileNavLabel(tabName);
+    }
+    if (typeof window.closeMobileNav === 'function') {
+        window.closeMobileNav();
+    }
 
     const allSections = MAIN_TAB_IDS;
     allSections.forEach(sec => {

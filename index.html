@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#4f8ef7">
+  <meta name="theme-color" content="#3d8bfd">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
   <meta name="mobile-web-app-capable" content="yes">
@@ -29,48 +29,63 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
 
-  <link rel="stylesheet" href="css/main.css?v=2">
+  <link rel="stylesheet" href="css/main.css?v=4">
 </head>
 
 <body>
 
-  <div class="container" id="main-container">
-    <header id="main-header">
-      <div
-        style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; width: 100%; gap: 15px; margin-bottom: 20px;">
+  <a class="skip-link" href="#main-content">İçeriğe atla</a>
 
+  <div class="container" id="main-container">
+    <header id="main-header" class="app-header">
+      <div class="app-header-top">
         <div class="logo">
-          <h1 style="cursor:pointer;" onclick="switchMainTab('read'); window.scrollTo({ top: 0, behavior: 'smooth' });">Yunanca Okulu</h1>
+          <h1 style="cursor:pointer;" onclick="switchMainTab('read'); window.scrollTo({ top: 0, behavior: 'smooth' });" title="Ana sayfa">Yunanca Okulu</h1>
           <p>www.yunancaokulu.com</p>
         </div>
 
-        <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap; justify-content: flex-end;">
-  
-  <button id="pwa-install-btn" class="main-btn" style="display: none; background: linear-gradient(45deg, #10b981, #059669); color: white; border: none; box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4); font-weight: bold; gap: 8px; align-items: center; cursor: pointer; padding: 10px 20px;">
-    ⬇️ Uygulamayı Yükle
-  </button>
-
-  <div class="user-profile-header" id="user-header-area"></div>
-  
-  <button id="theme-toggle-btn" onclick="toggleTheme()"
-    style="background: var(--surface-alt); border: 1px solid var(--border); border-radius: 50%; width: 45px; height: 45px; font-size: 1.3rem; cursor: pointer; color: var(--text); display: flex; align-items: center; justify-content: center; transition: var(--transition); box-shadow: var(--shadow); flex-shrink: 0;"
-    title="Temayı Değiştir">☀️</button>
-</div>
-
-      <div class="main-tabs">
-        <button class="main-tab-btn active" id="mtab-read" onclick="switchMainTab('read')">📖 Okuma Paneli</button>
-        <button class="main-tab-btn" id="mtab-quiz" onclick="switchMainTab('quiz')">🧠 Öğretici Test</button>
-        <button class="main-tab-btn" id="mtab-video" onclick="switchMainTab('video')">📺 Video Arşivi</button>
-        <button class="main-tab-btn" id="mtab-media" onclick="switchMainTab('media')">📡 Canlı Medya</button>
-        <button class="main-tab-btn" id="mtab-dict" onclick="switchMainTab('dict')">📚 Sözlük</button>
-        <button class="main-tab-btn" id="mtab-exam" onclick="switchMainTab('exam')">📝 Soru Bankası</button>
-        <button class="main-tab-btn" id="mtab-practice" onclick="switchMainTab('practice')">💪 Alıştırmalar</button>
-  <button class="main-tab-btn" id="mtab-lessons" onclick="switchMainTab('lessons')">📚 Konu Anlatımı</button>
-  <button class="main-tab-btn" id="mtab-chat" onclick="switchMainTab('chat')">🤖 AI Sohbet</button>
-  <button class="main-tab-btn" id="mtab-kurs" onclick="switchMainTab('kurs')">🎓 Kurs</button>
-
+        <div class="app-header-actions">
+          <button id="pwa-install-btn" class="main-btn" style="display: none;" type="button" title="Uygulamayı cihaza yükle">
+            ⬇️ Uygulamayı Yükle
+          </button>
+          <div class="user-profile-header" id="user-header-area"></div>
+          <button id="theme-toggle-btn" type="button" onclick="toggleTheme()" title="Temayı Değiştir" aria-label="Temayı değiştir">☀️</button>
+          <button id="mobile-nav-toggle" class="mobile-nav-toggle" type="button"
+            onclick="toggleMobileNav()" aria-expanded="false" aria-controls="main-tabs-nav"
+            title="Menüyü aç" aria-label="Menüyü aç">
+            <span class="hamburger-lines" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </span>
+          </button>
+        </div>
       </div>
+
+      <div class="mobile-nav-current" id="mobile-nav-current" aria-live="polite">
+        <span class="mobile-nav-current-label">Şu an:</span>
+        <strong id="mobile-nav-current-title">📖 Okuma Paneli</strong>
+      </div>
+
+      <div class="mobile-nav-backdrop" id="mobile-nav-backdrop" onclick="closeMobileNav()" hidden></div>
+
+      <nav class="main-tabs" id="main-tabs-nav" aria-label="Ana menü">
+        <div class="mobile-nav-drawer-head">
+          <strong>Menü</strong>
+          <button type="button" class="mobile-nav-close" onclick="closeMobileNav()" aria-label="Menüyü kapat">✕</button>
+        </div>
+        <button class="main-tab-btn active" id="mtab-read" type="button" onclick="switchMainTab('read')">📖 Okuma Paneli</button>
+        <button class="main-tab-btn" id="mtab-quiz" type="button" onclick="switchMainTab('quiz')">🧠 Öğretici Test</button>
+        <button class="main-tab-btn" id="mtab-video" type="button" onclick="switchMainTab('video')">📺 Video Arşivi</button>
+        <button class="main-tab-btn" id="mtab-media" type="button" onclick="switchMainTab('media')">📡 Canlı Medya</button>
+        <button class="main-tab-btn" id="mtab-dict" type="button" onclick="switchMainTab('dict')">📚 Sözlük</button>
+        <button class="main-tab-btn" id="mtab-exam" type="button" onclick="switchMainTab('exam')">📝 Soru Bankası</button>
+        <button class="main-tab-btn" id="mtab-practice" type="button" onclick="switchMainTab('practice')">💪 Alıştırmalar</button>
+        <button class="main-tab-btn" id="mtab-lessons" type="button" onclick="switchMainTab('lessons')">📚 Konu Anlatımı</button>
+        <button class="main-tab-btn" id="mtab-chat" type="button" onclick="switchMainTab('chat')">🤖 AI Sohbet</button>
+        <button class="main-tab-btn" id="mtab-kurs" type="button" onclick="switchMainTab('kurs')">🎓 Kurs</button>
+      </nav>
     </header>
+
+    <main id="main-content">
 
     <div class="modal-overlay" id="auth-modal">
       <div class="modal-box">
@@ -356,6 +371,20 @@
 
     <div id="section-read" style="display: block; animation: fadeIn 0.4s ease;">
 
+      <div class="video-setup-box read-hero-box" style="border-color: rgba(61,139,253,0.45); margin-bottom:18px;">
+        <h3 style="color:var(--accent); margin-bottom:8px; font-size:1.55rem;">📖 Akıllı Okuma Paneli</h3>
+        <p style="color:var(--text-dim); margin-bottom:14px; font-size:1rem; max-width:720px;">
+          Metindeki kelimelere tıklayın, anlamı görün, desteye kaydedin ve TTS ile dinleyin.
+          Kütüphaneden seçin veya kendi metninizi / URL / PDF ile başlayın.
+        </p>
+        <div class="app-footer-links" style="justify-content:flex-start;">
+          <button type="button" onclick="var b=document.querySelector('#section-read .sub-tab-btn'); if(b) switchInputTab('library', b);">📚 Kütüphane</button>
+          <button type="button" onclick="switchMainTab('quiz')">🧠 Kelime Testi</button>
+          <button type="button" onclick="switchMainTab('dict')">🔤 Sözlük</button>
+          <button type="button" onclick="switchMainTab('lessons')">📐 Gramer</button>
+        </div>
+      </div>
+
       <div class="input-section">
         <div class="input-tabs"
           style="display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 15px; flex-wrap: wrap; justify-content: center;">
@@ -394,12 +423,15 @@
         </div>
         <div class="input-panel" id="panel-url">
           <div class="url-row">
-            <input type="text" id="url-input" placeholder="https://..." />
+            <input type="text" id="url-input" placeholder="https://... haber sayfası linki" />
             <button class="main-btn" onclick="fetchContentFromUrl()">İçeriği Çek</button>
           </div>
           <div style="margin-top:10px;">
             <button class="secondary-btn" onclick="saveCurrentReadingWork()">💾 Metni Kaydet</button>
           </div>
+          <p style="color:var(--text-dim); font-size:0.88rem; margin:8px 0 4px;">
+            Yalnız haber/makale metni alınır; menü, reklam ve linkler elenir.
+          </p>
           <div id="url-status" style="color:var(--accent2); font-size:0.9rem; font-weight:bold; min-height:20px;"></div>
         </div>
         <div class="input-panel" id="panel-pdf">
@@ -469,7 +501,7 @@
       <div id="media-library-view">
         <div class="video-setup-box" style="border-color: rgba(74, 222, 128, 0.4);">
           <h3 style="color:var(--success); margin-bottom:10px; font-size: 1.6rem;">📡 Canlı Yunan Medyası</h3>
-          <p style="color:var(--text-dim); margin-bottom:0; font-size:1rem;">Yunanistan TV kanalları, radyoları και
+          <p style="color:var(--text-dim); margin-bottom:0; font-size:1rem;">Yunanistan TV kanalları, radyoları ve
             gazeteleriyle dile maruz kalın.</p>
         </div>
         <h4 style="color:var(--text); margin-bottom: 15px; font-size: 1.2rem;">📺 Canlı TV Kanalları</h4>
@@ -481,7 +513,7 @@
           </h4>
           <div
             style="background: rgba(79,142,247,0.1); border: 1px solid rgba(79,142,247,0.3); padding: 12px; border-radius: 8px; margin-bottom: 20px; font-size: 0.95rem; color: var(--text-dim);">
-            💡 <b>Nasıl Çalışılır?</b> Bir gazeteye tıklayın, ilginizi çeken haberin linkini kopyalayın και <b>Okuma
+            💡 <b>Nasıl Çalışılır?</b> Bir gazeteye tıklayın, ilginizi çeken haberin linkini kopyalayın ve <b>Okuma
               Paneli > URL'den Çek</b> bölümüne yapıştırarak haberi akıllı sözlüğümüzle okuyun!
           </div>
           <div class="text-grid" id="news-grid-container"></div>
@@ -533,7 +565,7 @@
             <h3 style="color:var(--accent); margin-bottom:10px; font-size: 1.6rem;">📝 YDS / YÖKDİL Sınav Simülatörü
             </h3>
             <p style="color:var(--text-dim); margin-bottom:0; font-size:1rem;">Gerçek sınav arayüzü. Süre takibi, şık
-              eleme και metin boyama özellikleri ile kesintisiz odaklanın.</p>
+              eleme ve metin boyama özellikleri ile kesintisiz odaklanın.</p>
           </div>
           <button class="main-btn"
             style="background:var(--tts-color); color:var(--text); font-size:1.1rem; padding: 12px 25px;"
@@ -546,7 +578,7 @@
         <div class="osym-modal"
           style="max-width: 900px; background:var(--surface); color:var(--text); border:1px solid var(--border);">
           <div class="osym-modal-header" style="border-bottom:1px solid var(--border); padding-bottom:15px;">
-            <h2 style="color:var(--accent);">📊 Sınav Geçmişim και Ιstatistikler</h2>
+            <h2 style="color:var(--accent);">📊 Sınav Geçmişim ve İstatistikler</h2>
             <button class="osym-modal-close"
               style="background:transparent; color:var(--text-dim); border:1px solid var(--border);"
               onclick="document.getElementById('exam-history-modal').style.display='none'">KAPAT</button>
@@ -732,7 +764,7 @@
       <div id="practice-library-view">
         <div class="video-setup-box">
           <h3 style="color:var(--accent); margin-bottom:10px; font-size: 1.6rem;">💪 Okuma & Anlama Alıştırmaları</h3>
-          <p style="color:var(--text-dim); margin-bottom:0; font-size:1rem;">Metinleri okuyun και anlama kapasitenizi
+          <p style="color:var(--text-dim); margin-bottom:0; font-size:1rem;">Metinleri okuyun ve anlama kapasitenizi
             interaktif alıştırmalarla (Doğru/Yanlış, Boşluk Doldurma, Eşleştirme) test edin.</p>
         </div>
         <div id="practice-grid-container" class="text-grid" style="margin-bottom: 40px;"></div>
@@ -795,7 +827,7 @@
           </div>
           <button class="main-btn"
             style="margin: 0 auto; padding: 18px 50px; font-size: 1.2rem; border-radius: 12px; box-shadow: 0 5px 20px rgba(79, 142, 247, 0.4);"
-            onclick="startAdvancedQuiz()">🚀 Odaklan και Başla</button>
+            onclick="startAdvancedQuiz()">🚀 Odaklan ve Başla</button>
         </div>
         <div id="quiz-active-view" style="display:none;">
           <button class="exit-quiz-btn" onclick="exitQuiz()">🚪 Çıkış</button>
@@ -838,7 +870,6 @@
         </div>
       </div>
     </div>
-  </div>
 
 <div id="section-lessons" style="display:none; animation: fadeIn 0.4s ease;">
     <div class="video-setup-box" style="display:flex; flex-direction:column; gap:15px; border-color: var(--accent);">
@@ -1105,6 +1136,31 @@
     </div>
   </div>
 
+  <div class="app-utility-bar">
+    <div class="tts-panel" id="main-tts-panel" style="flex:1; min-width:250px; margin-top:0;">
+      <div class="panel-info"><strong>🔊 </strong>
+        <p></p>
+      </div>
+      <div class="tts-controls">
+        <div class="tts-speed-control"><input type="range" id="tts-speed" min="0.5" max="1.5" step="0.1" value="0.85"
+            oninput="updateSpeedLabel()"><span class="tts-speed-label" id="tts-speed-label">0.85x</span></div>
+        <div id="tts-status">
+          <div class="tts-pulse"></div><span id="tts-status-text"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="cloud-sync-panel" id="main-sync-panel" style="display:none; flex:1; min-width:2px; margin-top:0;">
+      <div class="panel-info"><strong>☁️ </strong>
+        <p></p>
+      </div>
+      <div style="font-size:1.5rem;">✅</div>
+    </div>
+  </div>
+
+  </main>
+  </div>
+
   <div id="wpop">
     <div class="wpop-header">
       <div class="wpop-title-row">
@@ -1138,37 +1194,16 @@
   </div>
 
   <div id="toast"></div>
-  <div style="display:flex; flex-wrap:wrap; gap:15px; margin-top: 30px; margin-bottom: 20px;">
-    <div class="tts-panel" id="main-tts-panel" style="flex:1; min-width:250px; margin-top:0;">
-      <div class="panel-info"><strong>🔊 </strong>
-        <p></p>
-      </div>
-      <div class="tts-controls">
-        <div class="tts-speed-control"><input type="range" id="tts-speed" min="0.5" max="1.5" step="0.1" value="0.85"
-            oninput="updateSpeedLabel()"><span class="tts-speed-label" id="tts-speed-label">0.85x</span></div>
-        <div id="tts-status">
-          <div class="tts-pulse"></div><span id="tts-status-text"></span>
-        </div>
-      </div>
-    </div>
-
-    <div class="cloud-sync-panel" id="main-sync-panel" style="display:none; flex:1; min-width:2px; margin-top:0;">
-      <div class="panel-info"><strong>☁️ </strong>
-        <p></p>
-      </div>
-      <div style="font-size:1.5rem;">✅</div>
-    </div>
-  </div>
 
   <script src="js/sinavlar-data.js?v=20260421b"></script>
   <script src="js/utils/practiceData.js?v=20260421b"></script>
   <script src="js/utils/helpers.js?v=20260421b"></script>
   <script src="js/utils/api.js?v=20260424a"></script>
-  <script src="js/components/menu.js?v=20260421b"></script>
+  <script src="js/components/menu.js?v=20260428b"></script>
   <script src="js/components/modal.js?v=20260424a"></script>
   <script src="js/components/slider.js?v=20260421b"></script>
   <script src="js/pages/login.js?v=20260424a"></script>
-  <script src="js/pages/home.js?v=20260424a"></script>
+  <script src="js/pages/home.js?v=20260428d"></script>
   
   <script src="js/pages/chat.js?v=20260421b"></script>
   <script src="js/pages/kurs.js?v=20260421b"></script>
