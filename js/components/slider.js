@@ -63,7 +63,9 @@ function getBrowserGreekVoice() {
 
 /** Metni çalar; bitince true, ses üretilemezse false döner. Durdurulursa hiç sonuçlanmaz. */
 async function playGreek(text, token) {
-  const audio = await fetchGoogleTTSAudio(text);
+  // Cihazda Yunanca ses varsa o kullanılır; ağa çıkmaz. Yoksa Google sesi istenir.
+  const voice = getBrowserGreekVoice();
+  const audio = voice ? null : await fetchGoogleTTSAudio(text);
   if (token !== speechToken) return new Promise(() => {});
 
   if (audio) {
@@ -77,7 +79,6 @@ async function playGreek(text, token) {
     });
   }
 
-  const voice = getBrowserGreekVoice();
   if (!voice) return false;
   setTTSStatus("Okunuyor…", true);
   return new Promise((resolve) => {

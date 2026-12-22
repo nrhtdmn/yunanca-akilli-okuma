@@ -11,7 +11,9 @@
       "firebase.json",
       "**/.*",
       "**/node_modules/**",
-      "functions"
+      "functions",
+      "firestore.rules",
+      "js/pages/home copy.js"
     ],
     "rewrites": [
       {

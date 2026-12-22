@@ -31,7 +31,7 @@ if (typeof window.initMainTabFromUrlOrStorage === "function") {
     console.error("initMainTabFromUrlOrStorage", e);
   }
 }
-fetchFromFirebase();
+startApp();
 
 /* ==================================================
    PWA (UYGULAMA YÜKLEME) BUTONU MANTIĞI

@@ -1,140 +1,3 @@
-function showAuthModal(login = true) {
-  isLoginMode = login;
-  document.getElementById('auth-title').textContent = isLoginMode ? 'Giriş Yap' : 'Kayıt Ol';
-  document.getElementById('auth-submit-btn').textContent = isLoginMode ? 'Giriş Yap' : 'Kayıt Ol';
-  document.getElementById('auth-switch-text').innerHTML = isLoginMode ? 'Hesabın yok mu? <b>Kayıt Ol</b>' : 'Zaten hesabın var mı? <b>Giriş Yap</b>';
-  const extra = document.getElementById('auth-register-extra');
-  if (extra) extra.style.display = login ? 'none' : 'block';
-  document.getElementById('auth-modal').style.display = 'flex';
-}
-
-function closeAuthModal() { document.getElementById('auth-modal').style.display = 'none'; }
-function toggleAuthMode() { showAuthModal(!isLoginMode); }
-
-// Kullanıcı listesini ekrana çizen ana fonksiyon
-window.renderAdminUsersList = function() {
-  const tbody = document.getElementById('admin-user-list');
-  if (!tbody) return;
-  tbody.innerHTML = "";
-  
-  const usersObj = window.dbUsers || {};
-  let html = "";
-  
-  // Nesne içindeki her kullanıcıyı dön
-  for(let username in usersObj) {
-    // Yanlışlıkla belgeye karışmış teknik alan adları (Firestore/merge artığı)
-    if(username === 'list' || username === 'lastReadAnnouncementsTime') continue;
-
-    let user = usersObj[username];
-    // Eğer veri bir nesne değilse (hatalı veri) atla
-    if(!user || typeof user !== 'object') continue;
-
-    const isMainAdmin = username === 'nurhat';
-    
-    let statusOpt = `<select class="action-select" onchange="updateUserAdmin('${username}', 'status', this.value)">
-                        <option value="pending" ${user.status==='pending'?'selected':''}>Beklemede</option>
-                        <option value="approved" ${user.status==='approved'?'selected':''}>Onaylı</option>
-                     </select>`;
-    
-    let premiumOpt = `<select class="action-select" onchange="updateUserAdmin('${username}', 'isPremium', this.value)">
-                        <option value="false" ${!user.isPremium?'selected':''}>Normal</option>
-                        <option value="true" ${user.isPremium?'selected':''}>Premium</option>
-                      </select>`;
-
-    let roleOpt = `<select class="action-select" onchange="updateUserAdmin('${username}', 'role', this.value)" title="Rol">
-                     <option value="user"    ${(!user.role || user.role==='user')   ?'selected':''}>👤 Üye (genel)</option>
-                     <option value="student" ${user.role==='student'               ?'selected':''}>🎒 Öğrenci</option>
-                     <option value="teacher" ${user.role==='teacher'               ?'selected':''}>🎓 Öğretmen</option>
-                     <option value="admin"   ${user.role==='admin'                 ?'selected':''}>⚙️ Admin</option>
-                   </select>`;
-    
-    let deleteBtn = isMainAdmin
-      ? `<span style="color:var(--text-dim); font-size:0.85rem;" title="Ana yönetici hesabı silinemez">—</span>`
-      : `<button class="secondary-btn" onclick="deleteUserAdmin('${username}')" 
-                        style="padding:5px 10px; font-size:0.8rem; border-color:var(--error); color:var(--error); background:transparent;">
-                        🗑️ Sil
-                     </button>`;
-    
-    const disp = user.displayName || user.fullName || '';
-    html += `<tr>
-        <td><b>${username}</b>${disp ? `<br><small style="color:var(--text-dim);">${String(disp).replace(/</g,'&lt;')}</small>` : ''}${isMainAdmin ? ' <small style="color:var(--text-dim);">(ana yönetici)</small>' : ''}</td>
-        <td>${statusOpt}</td>
-        <td>${user.isPremium ? 'Sınırsız' : (user.credits || 0)}</td>
-        <td style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">${roleOpt} ${premiumOpt} ${deleteBtn}</td>
-    </tr>`;
-  }
-  
-  if(html === "") {
-      html = `<tr><td colspan="4" style="text-align:center; color:var(--text-dim); padding:20px;">
-                Kayıtlı kullanıcı verisi bulunamadı. Firestore’da <code>global/users</code> belgesi dolu mu ve kurallar yayında mı kontrol edin.<br>
-                <small>Bu liste, uygulama içi kayıtlı üyeleri gösterir (Firebase Authentication sekmesindeki hesaplar burada listelenmez).</small>
-              </td></tr>`;
-  }
-  
-  tbody.innerHTML = html;
-};
-
-window.renderAdminTrafficStats = function () {
-  const summaryEl = document.getElementById("admin-traffic-summary");
-  const last7El = document.getElementById("admin-traffic-last7");
-  if (!summaryEl || !last7El) return;
-
-  const stats = window.dbTrafficStats || {};
-  const dailyVisits = (stats && stats.dailyVisits) || {};
-  const dailyUniqueVisitors = (stats && stats.dailyUniqueVisitors) || {};
-  const now = new Date();
-  const todayKey = now.toISOString().slice(0, 10);
-
-  const totalVisits = Number(stats.totalVisits || 0);
-  const totalUniqueVisitors = Number(stats.totalUniqueVisitors || 0);
-  const todayVisits = Number(dailyVisits[todayKey] || 0);
-  const todayUnique = Number(dailyUniqueVisitors[todayKey] || 0);
-
-  const cards = [
-    { label: "Toplam Ziyaret", value: totalVisits, color: "var(--accent)" },
-    { label: "Toplam Tekil Cihaz", value: totalUniqueVisitors, color: "var(--success)" },
-    { label: "Bugünkü Ziyaret", value: todayVisits, color: "var(--accent2)" },
-    { label: "Bugünkü Tekil", value: todayUnique, color: "var(--tts-color)" },
-  ];
-
-  summaryEl.innerHTML = cards
-    .map(
-      (card) => `
-      <div style="background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:12px;">
-        <div style="font-size:1.55rem; color:${card.color}; font-weight:bold;">${card.value}</div>
-        <div style="font-size:0.84rem; color:var(--text-dim);">${card.label}</div>
-      </div>`,
-    )
-    .join("");
-
-  const last7 = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(now);
-    d.setDate(now.getDate() - i);
-    const key = d.toISOString().slice(0, 10);
-    last7.push({
-      key,
-      label: d.toLocaleDateString("tr-TR", { day: "2-digit", month: "2-digit" }),
-      visits: Number(dailyVisits[key] || 0),
-      unique: Number(dailyUniqueVisitors[key] || 0),
-    });
-  }
-
-  last7El.innerHTML = last7
-    .map(
-      (row) => `
-      <div style="display:grid; grid-template-columns:90px 1fr auto auto; gap:10px; align-items:center; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface);">
-        <strong style="color:var(--text);">${row.label}</strong>
-        <div style="height:8px; border-radius:999px; background:rgba(79,142,247,0.15); overflow:hidden;">
-          <div style="width:${Math.min(100, row.visits * 8)}%; height:100%; background:linear-gradient(90deg, var(--accent), var(--accent2));"></div>
-        </div>
-        <span style="color:var(--text-dim); font-size:0.84rem;">👁 ${row.visits}</span>
-        <span style="color:var(--text-dim); font-size:0.84rem;">👤 ${row.unique}</span>
-      </div>`,
-    )
-    .join("");
-};
-
 function openAdminPanel() {
   const modal = document.getElementById('admin-modal');
   const titleEl = modal && modal.querySelector('h2.modal-title');
@@ -144,8 +7,6 @@ function openAdminPanel() {
   modal.querySelectorAll('.admin-only-tab').forEach(function (btn) {
     btn.style.display = '';
   });
-  window.renderAdminUsersList(); // Önce listeyi tazele
-  if (typeof window.renderAdminTrafficStats === "function") window.renderAdminTrafficStats();
   if(typeof renderAdminPracticeList === 'function') renderAdminPracticeList();
   modal.style.display = 'flex';
 }
@@ -168,10 +29,7 @@ window.openTeacherKursStudio = function () {
   modal.querySelectorAll('.admin-only-tab').forEach(function (btn) {
     btn.style.display = 'none';
   });
-  if (typeof window.renderAdminUsersList === 'function') window.renderAdminUsersList();
   if (typeof renderAdminPracticeList === 'function') renderAdminPracticeList();
-  if (typeof populateAdminYdsExams === 'function') populateAdminYdsExams();
-  if (typeof populateAdminLessons === 'function') populateAdminLessons();
   modal.style.display = 'flex';
   const pracBtn = Array.from(modal.querySelectorAll('.sub-tab-btn')).find((b) => /Alıştırma/i.test(b.textContent || ''));
   if (pracBtn && typeof switchAdminTab === 'function') switchAdminTab('practices', pracBtn);
@@ -227,7 +85,6 @@ function triggerWordPopup(event, word, contextSentence, tokenEl) {
     return;
   }
 
-  const isLoggedIn = !!currentUser;
   activeTokenElement = tokenEl || null;
   if (activeTokenElement) window.activeSelectionTokenElements = [activeTokenElement];
   activeWordString = word; activeContextSentence = contextSentence;
@@ -235,7 +92,7 @@ function triggerWordPopup(event, word, contextSentence, tokenEl) {
   try { if (ytPlayer && typeof ytPlayer.pauseVideo === 'function') ytPlayer.pauseVideo(); } catch(e) {}
 
   const popup = document.getElementById('wpop'), titleGr = document.getElementById('wp-gr'), meanInput = document.getElementById('wp-mean-input'), contextBox = document.getElementById('wp-context-box');
-  const phoneticBox= document.getElementById('wp-phonetic'), speakBtn = document.getElementById('popup-speak-btn'), deckTools = popup.querySelector('.deck-tools'), actionBtns = popup.querySelector('.action-buttons'), guestMsg = document.getElementById('popup-guest-msg');
+  const phoneticBox= document.getElementById('wp-phonetic'), speakBtn = document.getElementById('popup-speak-btn'), deckTools = popup.querySelector('.deck-tools'), actionBtns = popup.querySelector('.action-buttons');
 
   titleGr.textContent = word;
   titleGr.classList.add('wpop-word-highlight');
@@ -254,12 +111,9 @@ function triggerWordPopup(event, word, contextSentence, tokenEl) {
   contextBox.textContent = ctx ? '"' + ctx + '"' : ''; meanInput.value = ''; meanInput.placeholder = 'Çeviri aranıyor...';
   if (speakBtn) speakBtn.classList.remove('speaking');
 
-  if (isLoggedIn) {
-    try { populateDeckSelects(); } catch(e) {}
-    if (deckTools) deckTools.style.display = 'flex'; if (actionBtns) actionBtns.style.display = 'flex'; if (guestMsg) guestMsg.style.display = 'none';
-  } else {
-    if (deckTools) deckTools.style.display = 'none'; if (actionBtns) actionBtns.style.display = 'none'; if (guestMsg) guestMsg.style.display = 'block';
-  }
+  try { populateDeckSelects(); } catch(e) {}
+  if (deckTools) deckTools.style.display = 'flex';
+  if (actionBtns) actionBtns.style.display = 'flex';
   popup.style.display = 'block';
   // Yavaş gelen eski çeviri, sonradan açılan kelimenin anlamını ezmesin
   const requestId = (window.__popupRequestId = (window.__popupRequestId || 0) + 1);
@@ -503,8 +357,7 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 function openExamHistoryModal() {
-  if (!currentUser) { showToastMessage("⚠️ Sınav geçmişinizi görmek için giriş yapmalısınız."); return; }
-  const history = dbUserData[currentUsername]?.examHistory || []; const listEl = document.getElementById('exam-history-list'); listEl.innerHTML = "";
+  const history = dbUserData[STUDY_KEY]?.examHistory || []; const listEl = document.getElementById('exam-history-list'); listEl.innerHTML = "";
   if (history.length === 0) {
       listEl.innerHTML = "<tr><td colspan='5' style='text-align:center; padding:30px; color:var(--text-dim);'>Henüz çözülmüş bir sınavınız bulunmuyor.</td></tr>";
       document.getElementById('hist-total-exams').textContent = "0"; document.getElementById('hist-avg-score').textContent = "%0"; document.getElementById('hist-total-q').textContent = "0";

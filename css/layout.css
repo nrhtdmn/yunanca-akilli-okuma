@@ -107,7 +107,7 @@
   transition: var(--transition);
 }
 .icon-btn:hover { background: var(--accent-soft); color: var(--accent); }
-.mobile-nav-toggle { display: none; }
+.icon-btn.mobile-nav-close, .mobile-nav-toggle { display: none; }
 .mobile-nav-backdrop { display: none; }
 
 /* Tema düğmesi: açık temada ay, koyu temada güneş */
@@ -167,7 +167,7 @@ body.focus-mode .container { margin-left: 0; padding-top: 24px; }
   body.mobile-nav-open .main-tabs { visibility: visible; transform: none; box-shadow: var(--shadow); }
   body.mobile-nav-open { overflow: hidden; }
   body.mobile-nav-open .mobile-nav-backdrop { display: block; position: fixed; inset: 0; z-index: 940; background: rgba(8, 13, 22, 0.5); }
-  .mobile-nav-close { display: inline-flex; }
+  .icon-btn.mobile-nav-close { display: inline-flex; }
   .main-tab-btn { min-height: 44px; }
 }
 

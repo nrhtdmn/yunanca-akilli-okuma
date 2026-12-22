@@ -3,7 +3,7 @@
  *
  * Her kelimenin tekrar bilgisi destedeki kaydın içinde durur:
  *   { gr, tr, box, due }  box: 0-5 (öğrenilme düzeyi), due: sıradaki tekrar zamanı (ms)
- * Böylece destelerle birlikte buluta da gider. Günlük sayaç ve seri bu cihazda tutulur.
+ * Hepsi bu tarayıcıda tutulur.
  * ========================================== */
 const REVIEW_INTERVAL_DAYS = [0, 1, 3, 7, 16, 35];
 const REVIEW_SESSION_SIZE = 20;
@@ -28,7 +28,7 @@ function reviewStartOfDay(offsetDays) {
 
 /* --- Günlük sayaç ve seri --- */
 function reviewStatsKey() {
-  return "y_review_days_" + (currentUsername || "misafir");
+  return "y_review_days";
 }
 
 function getReviewDays() {
@@ -89,7 +89,7 @@ function getDueWords() {
 function flushReviewSaves() {
   clearTimeout(reviewSaveTimer);
   const ids = Object.keys(reviewPending);
-  if (!ids.length || !currentUser) return;
+  if (!ids.length) return;
   Object.keys(userDecks).forEach((deck) => {
     (userDecks[deck] || []).forEach((w) => {
       const p = w && reviewPending[reviewWordId(deck, w.gr)];
@@ -100,9 +100,9 @@ function flushReviewSaves() {
     });
   });
   reviewPending = {};
-  Promise.resolve(syncCloudData()).catch((e) => {
+  Promise.resolve(saveStudyData()).catch((e) => {
     console.error("Tekrar kaydı", e);
-    showToastMessage("Tekrar sonuçları buluta kaydedilemedi, bu cihazda saklandı.");
+    showToastMessage("Tekrar sonuçları kaydedilemedi.");
   });
 }
 
@@ -233,23 +233,13 @@ window.renderReviewHome = function () {
     renderReviewCard();
     return;
   }
-  if (!currentUser) {
-    box.innerHTML = `
-      <div class="empty-state">
-        <h3>Tekrar için kelime destesi gerekiyor</h3>
-        <p>Giriş yapın, okurken dokunduğunuz kelimeleri destenize ekleyin. Tekrar zamanı gelenler burada sıralanır.</p>
-        <button type="button" class="main-btn" onclick="showAuthModal(true)">Giriş yap</button>
-      </div>`;
-    return;
-  }
-
   const words = getReviewWords();
   if (!words.length) {
     box.innerHTML = `
       <div class="empty-state">
         <h3>Desteniz henüz boş</h3>
-        <p>Bir metin açın, bilmediğiniz kelimeye dokunun ve desteye ekleyin.</p>
-        <button type="button" class="main-btn" onclick="switchMainTab('read')">Metin seç</button>
+        <p>Bir ders bitirin; kelimeleri buraya kendiliğinden eklenir. Metinlerde dokunduğunuz kelimeleri de ekleyebilirsiniz.</p>
+        <button type="button" class="main-btn" onclick="switchMainTab('learn')">Derslere git</button>
       </div>`;
     return;
   }
@@ -301,14 +291,14 @@ window.renderReviewHome = function () {
 window.renderTodayStrip = function () {
   const strip = document.getElementById("today-strip");
   const badge = document.getElementById("review-nav-badge");
-  const due = currentUser ? getDueWords().length : 0;
+  const due = getDueWords().length;
   if (badge) {
     badge.textContent = due > 99 ? "99+" : due;
     badge.hidden = !due;
   }
   if (!strip) return;
   // Kelimesi olmayan veya giriş yapmamış kişiye boş sayaç gösterme
-  if (!currentUser || !getReviewWords().length) {
+  if (!getReviewWords().length) {
     strip.hidden = true;
     return;
   }

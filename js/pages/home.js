@@ -50,32 +50,12 @@ function normalizeReadingHighlightStore(store) {
 }
 
 function loadUserData() {
-  if (!currentUsername) return;
-  if (!dbUserData[currentUsername]) {
-    dbUserData[currentUsername] = {
-      decks: { "Genel Kelimeler": [] },
-      customDict: {},
-      lastActiveDeck: "Genel Kelimeler",
-      readingHighlights: {},
-    };
-    saveDb();
-  }
-  if (!dbUserData[currentUsername].readingHighlights) {
-    dbUserData[currentUsername].readingHighlights = {};
-  }
-  dbUserData[currentUsername].readingHighlights = normalizeReadingHighlightStore(
-    dbUserData[currentUsername].readingHighlights,
-  );
-  if (!Array.isArray(dbUserData[currentUsername].readingWorks)) {
-    dbUserData[currentUsername].readingWorks = [];
-  }
-  if (!dbUserData[currentUsername].readingProgress) {
-    dbUserData[currentUsername].readingProgress = {};
-  }
-  if (!dbUserData[currentUsername].readingCompletedIds || typeof dbUserData[currentUsername].readingCompletedIds !== "object") {
-    dbUserData[currentUsername].readingCompletedIds = {};
-  }
-  const data = dbUserData[currentUsername];
+  const row = dbUserData[STUDY_KEY] || (dbUserData[STUDY_KEY] = {});
+  row.readingHighlights = normalizeReadingHighlightStore(row.readingHighlights);
+  if (!Array.isArray(row.readingWorks)) row.readingWorks = [];
+  if (!row.readingProgress || typeof row.readingProgress !== "object") row.readingProgress = {};
+  if (!row.readingCompletedIds || typeof row.readingCompletedIds !== "object") row.readingCompletedIds = {};
+  const data = dbUserData[STUDY_KEY];
   userDecks = data.decks || { "Genel Kelimeler": [] };
   userCustomDict = new Map(Object.entries(data.customDict || {}));
   lastActiveDeck = data.lastActiveDeck || "Genel Kelimeler";
@@ -84,133 +64,29 @@ function loadUserData() {
   renderDecksAccordion();
   populateDeckSelects();
   if (typeof renderSavedReadingWorks === "function") renderSavedReadingWorks();
+  if (typeof window.renderLearnHome === "function") window.renderLearnHome();
 }
 
 function updateUserUI() {
   const headerArea = document.getElementById("user-header-area");
-  if (!currentUser) {
-    headerArea.innerHTML = `<button class="auth-action-btn" onclick="showAuthModal(true)">Giriş yap</button>`;
-    document.getElementById("main-sync-panel").style.display = "none";
-    if (typeof window.renderTodayStrip === "function") window.renderTodayStrip();
-    return;
-  }
-
-  let badges = `<button class="bell-btn icon-btn" onclick="openAnnouncementsModal()" title="Duyurular" aria-label="Duyurular">${icon("bell")}<span class="bell-badge" id="bell-badge">0</span></button>`;
-
-  const headerLabel =
-    (currentUser.displayName && String(currentUser.displayName).trim()) ||
-    currentUsername;
-  const headerShort =
-    headerLabel.length > 28 ? headerLabel.slice(0, 26) + "…" : headerLabel;
-  // YENİ: Kullanıcı rozeti artık tıklanabilir ve Profili açıyor
-  badges += `<button type="button" class="user-badge" onclick="openProfileModal()" title="${escHtml(currentUsername)}">${icon("user")}<span class="user-badge-name">${escHtml(headerShort)}</span>`;
-
-  if (currentUser.role === "admin")
-    badges += `<span class="premium-badge" data-role="admin">Yönetici</span>`;
-  else if (currentUser.role === "teacher")
-    badges += `<span class="premium-badge" data-role="teacher">Öğretmen</span>`;
-  else if (currentUser.role === "student")
-    badges += `<span class="premium-badge" data-role="student">Öğrenci</span>`;
-  else
-    badges += "";
-
-  badges += `</button>`;
-
-  if (currentUser.role === "admin")
-    badges += `<button class="admin-btn" onclick="openAdminPanel()">Yönetim</button>`;
-
-  headerArea.innerHTML = badges;
-  document.getElementById("main-sync-panel").style.display = "inline-flex";
+  if (!headerArea) return;
+  const name = currentUser ? currentUser.displayName : "Profil";
+  headerArea.innerHTML =
+    `<button type="button" class="bell-btn icon-btn" onclick="openAnnouncementsModal()" title="Duyurular" aria-label="Duyurular">${icon("bell")}<span class="bell-badge" id="bell-badge" style="display:none">0</span></button>` +
+    `<button type="button" class="user-badge" onclick="switchMainTab('profile')" aria-label="Profil">${icon("user")}<span class="user-badge-name">${escHtml(name.length > 28 ? name.slice(0, 26) + "…" : name)}</span></button>` +
+    (currentUser && currentUser.role === "admin" ? `<button type="button" class="admin-btn" onclick="openAdminPanel()">Yönetim</button>` : "");
   updateBellIcon();
   if (typeof window.renderTodayStrip === "function") window.renderTodayStrip();
 }
 
-// YENİ FONKSİYON: Gelişmiş Profili Açma ve İstatistik Hesaplama
-function openProfileModal() {
-  if (!currentUser) return;
-
-  // İsim ve Rozet
-  document.getElementById("profile-username").textContent =
-    currentUsername.toUpperCase();
-  const roleBadge = document.getElementById("profile-role-badge");
-
-  if (currentUser.role === "admin") {
-    roleBadge.innerHTML = `<span class="premium-badge" style="background:#f87171; color:#fff; padding: 6px 12px; font-size:0.85rem;">SİSTEM YÖNETİCİSİ</span>`;
-  } else if (currentUser.role === "teacher") {
-    roleBadge.innerHTML = `<span class="premium-badge" style="background:#2563eb; color:#fff; padding: 6px 12px; font-size:0.85rem;">ÖĞRETMEN</span>`;
-  } else if (currentUser.role === "student") {
-    roleBadge.innerHTML = `<span class="premium-badge" style="background:#15803d; color:#fff; padding: 6px 12px; font-size:0.85rem;">ÖĞRENCİ</span>`;
-  } else {
-    roleBadge.innerHTML = `<span class="premium-badge" style="padding: 6px 12px; font-size:0.85rem;">ÜYE</span>`;
-  }
-
-  // İSTATİSTİK 1: Toplam Öğrenilen/Kaydedilen Kelime Sayısı
-  let totalWords = 0;
-  for (let deck in userDecks) {
-    totalWords += userDecks[deck].length;
-  }
-  document.getElementById("profile-total-words").textContent = totalWords;
-
-  // İSTATİSTİK 2 & 3: Toplam Sınav ve Ortalama Başarı
-  const history = dbUserData[currentUsername]?.examHistory || [];
-  document.getElementById("profile-total-exams").textContent = history.length;
-
-  let avgScore = 0;
-  if (history.length > 0) {
-    let totalScore = 0;
-    history.forEach((h) => (totalScore += h.score));
-    avgScore = Math.round(totalScore / history.length);
-  }
-  document.getElementById("profile-avg-score").textContent = "%" + avgScore;
-
-  // Üyelik Durumu Metni
-  const statusText = document.getElementById("profile-status-text");
-  if (currentUser.role === "admin") {
-    statusText.innerHTML =
-      "<b>Yönetici Yetkisi:</b> Tüm sistem ayarlarını ve üyeleri kontrol edebilirsiniz.";
-  } else {
-    statusText.innerHTML =
-      "<b>Durum:</b> <span style='color:var(--success)'>Aktif</span><br><small style='color:var(--text-dim)'>Tüm araçlara, çevirilere ve testlere sınırsız erişim hakkınız var.</small>";
-  }
-
-  const pe = document.getElementById("profile-contact-email");
-  if (pe) {
-    pe.value =
-      currentUser.contactEmail ||
-      currentUser.email ||
-      (String(currentUsername).includes("@") ? currentUsername : "");
-  }
-  const en = document.getElementById("profile-email-notify");
-  if (en) en.checked = currentUser.emailNotify !== false;
-
-  document.getElementById("profile-modal").style.display = "flex";
-}
-
-window.saveProfileContact = function () {
-  if (!currentUser) return;
-  const pe = document.getElementById("profile-contact-email");
-  const en = document.getElementById("profile-email-notify");
-  let val = pe && pe.value.trim();
-  if (val && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
-    showToastMessage("Geçerli bir e-posta adresi girin.");
-    return;
-  }
-  if (val) currentUser.contactEmail = val.toLowerCase();
-  else delete currentUser.contactEmail;
-  if (en) currentUser.emailNotify = !!en.checked;
-  saveDb();
-  showToastMessage("Bildirim ayarları kaydedildi.");
-};
-
-// Aynı hesap başka sekmede de açıksa oradaki kaydı al; yoksa bu sekmenin eski verisi üzerine yazıp siliyordu
+// Site başka sekmede de açıksa oradaki kaydı al; yoksa bu sekmenin eski verisi üzerine yazıp siliyordu
 window.addEventListener("storage", function (e) {
-  if (e.key !== "y_userdata_db" || !e.newValue || !currentUsername) return;
+  if (e.key !== "y_userdata_db" || !e.newValue) return;
   try {
-    const row = JSON.parse(e.newValue)[currentUsername];
+    const row = JSON.parse(e.newValue)[STUDY_KEY];
     if (!row) return;
-    dbUserData[currentUsername] = row;
-    window.dbUserData = dbUserData;
-    loadUserData();
+    dbUserData[STUDY_KEY] = row;
+        loadUserData();
   } catch (err) {
     console.error("Sekmeler arası veri okunamadı:", err);
   }
@@ -219,10 +95,7 @@ window.addEventListener("storage", function (e) {
 function finishInit() {
   try { initTTS(); } catch(e) { console.error('initTTS hatası:', e); }
   try {
-    if (currentUsername && dbUsers[currentUsername]) {
-      currentUser = dbUsers[currentUsername];
-      loadUserData();
-    }
+    loadUserData();
   } catch(e) { console.error('loadUserData hatası:', e); }
   try { updateUserUI(); } catch(e) { console.error('updateUserUI hatası:', e); }
   try { renderTextLibrary(); } catch(e) { console.error('renderTextLibrary hatası:', e); }
@@ -240,93 +113,13 @@ function finishInit() {
   try { renderNewspaperLibrary(); } catch(e) { console.error('renderNewspaperLibrary hatası:', e); }
   try { if (typeof window.renderLessonLibrary === 'function') window.renderLessonLibrary(); } catch(e) { console.error('renderLessonLibrary hatası:', e); }
   try { fetchExamData(); } catch(e) { console.error('fetchExamData hatası:', e); }
-  try {
-    if (typeof window.syncAuthUserWithApp === "function") {
-      const syncRet = window.syncAuthUserWithApp();
-      if (syncRet && typeof syncRet.then === "function") {
-        syncRet.catch(function (err) {
-          console.error("syncAuthUserWithApp hatası:", err);
-        });
-      }
-    }
-  } catch (e) {
-    console.error("syncAuthUserWithApp hatası:", e);
-  }
 }
-
-/** Kişisel bildirim (forUsername) veya herkese açık duyuru */
-function announcementAppliesToCurrentUser(a) {
-  if (!a || !currentUsername) return false;
-  if (!a.forUsername) return true;
-  return a.forUsername === currentUsername;
-}
-
-/**
- * Zil / duyuru listesi için: ilgili kullanıcıya giden metin (Kurs vb.)
- * @param {string} forUsername — kullanıcı adı (e-posta ile giriş aynı anahtar)
- */
-window.pushUserAnnouncement = function (forUsername, text, link) {
-  if (!forUsername || !text) return;
-  const newAnn = {
-    id: Date.now() + Math.floor(Math.random() * 1000),
-    text: String(text),
-    link: link || "kurs",
-    forUsername: forUsername,
-    date:
-      new Date().toLocaleDateString("tr-TR") +
-      " - " +
-      new Date().toLocaleTimeString("tr-TR", {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-  };
-
-  const dbc =
-    (typeof db !== "undefined" && db) ||
-    (typeof window !== "undefined" && window.db);
-  const writeList = function (base) {
-    const list = Array.isArray(base) ? [...base] : [];
-    list.unshift(newAnn);
-    dbAnnouncements.length = 0;
-    list.forEach((a) => dbAnnouncements.push(a));
-    try {
-      localStorage.setItem("y_announcements_db", JSON.stringify(dbAnnouncements));
-    } catch (e) {}
-    if (typeof useFirebase !== "undefined" && useFirebase && dbc) {
-      dbc
-        .collection("global")
-        .doc("announcements")
-        .set({ list: dbAnnouncements })
-        .catch((e) => console.error("pushUserAnnouncement", e));
-    }
-    if (forUsername === currentUsername && typeof updateBellIcon === "function") {
-      updateBellIcon();
-    }
-  };
-
-  if (typeof useFirebase !== "undefined" && useFirebase && dbc) {
-    dbc
-      .collection("global")
-      .doc("announcements")
-      .get()
-      .then((snap) => {
-        const remote =
-          snap.exists && snap.data().list ? snap.data().list : [];
-        writeList(remote);
-      })
-      .catch(() => writeList(dbAnnouncements.slice()));
-  } else {
-    writeList(dbAnnouncements.slice());
-  }
-};
 
 function updateBellIcon() {
-  if (!currentUser) return;
-  const lastRead = dbUserData[currentUsername]?.lastReadAnnouncementsTime || 0;
-  const deletedIds = dbUserData[currentUsername]?.deletedAnnouncements || [];
+  const lastRead = dbUserData[STUDY_KEY]?.lastReadAnnouncementsTime || 0;
+  const deletedIds = dbUserData[STUDY_KEY]?.deletedAnnouncements || [];
   const unreadCount = dbAnnouncements.filter(
     (a) =>
-      announcementAppliesToCurrentUser(a) &&
       !deletedIds.includes(a.id) &&
       a.id > lastRead,
   ).length;
@@ -342,7 +135,7 @@ function updateBellIcon() {
   }
 }
 
-function sendAnnouncement() {
+async function sendAnnouncement() {
   if (!currentUser || currentUser.role !== "admin") {
     showToastMessage("Duyuru göndermek yalnızca yönetici içindir.");
     return;
@@ -364,15 +157,13 @@ function sendAnnouncement() {
       }),
   };
 
+  if (!(await publishContent("site_announcements", { list: [newAnn, ...dbAnnouncements] }))) return;
   dbAnnouncements.unshift(newAnn);
-  if (useFirebase && db) {
-    db.collection("global").doc("announcements").set({ list: dbAnnouncements });
-  }
-  localStorage.setItem("y_announcements_db", JSON.stringify(dbAnnouncements));
+  updateBellIcon();
 
   document.getElementById("admin-ann-text").value = "";
   document.getElementById("admin-ann-link").value = ""; // Kutuyu temizle
-  showToastMessage("✅ Duyuru başarıyla tüm üyelere gönderildi!");
+  showToastMessage("Duyuru yayınlandı.");
 }
 
 function openAnnouncementsModal() {
@@ -380,13 +171,10 @@ function openAnnouncementsModal() {
 
   // Kullanıcının sildiği duyuruları al
   const deletedIds =
-    currentUser && dbUserData[currentUsername]?.deletedAnnouncements
-      ? dbUserData[currentUsername].deletedAnnouncements
-      : [];
+    dbUserData[STUDY_KEY]?.deletedAnnouncements || [];
 
   const visibleAnnouncements = dbAnnouncements.filter(
-    (a) =>
-      announcementAppliesToCurrentUser(a) && !deletedIds.includes(a.id),
+    (a) => !deletedIds.includes(a.id),
   );
 
   if (visibleAnnouncements.length === 0) {
@@ -398,20 +186,20 @@ function openAnnouncementsModal() {
         let linkHtml = "";
         if (a.link) {
           // Link http ile başlıyorsa yeni sekmede aç, yoksa uygulama içi sekme değiştir
-          if (a.link.startsWith("http")) {
-            linkHtml = `<a href="${a.link}" target="_blank" style="color:var(--accent); text-decoration:underline; font-size:0.95rem; display:inline-block; margin-top:8px; font-weight:bold;">🔗 Bağlantıya Git</a>`;
+          if (/^https?:\/\//i.test(a.link)) {
+            linkHtml = `<a href="${escHtml(a.link)}" target="_blank" rel="noopener" style="color:var(--accent); text-decoration:underline; font-size:0.95rem; display:inline-block; margin-top:8px; font-weight:bold;">🔗 Bağlantıya Git</a>`;
           } else {
-            linkHtml = `<button onclick="document.getElementById('announcement-modal').style.display='none'; switchMainTab('${a.link.replace("mtab-", "")}');" style="background:rgba(79, 142, 247, 0.15); border:1px solid var(--accent); color:var(--accent); border-radius:6px; padding:6px 12px; font-size:0.9rem; cursor:pointer; margin-top:8px; font-weight:bold;">👉 Oraya Git</button>`;
+            linkHtml = `<button onclick="document.getElementById('announcement-modal').style.display='none'; switchMainTab('${jsAttr(String(a.link).replace("mtab-", ""))}');" style="background:rgba(79, 142, 247, 0.15); border:1px solid var(--accent); color:var(--accent); border-radius:6px; padding:6px 12px; font-size:0.9rem; cursor:pointer; margin-top:8px; font-weight:bold;">👉 Oraya Git</button>`;
           }
         }
 
         return `
           <div class="announcement-item" id="ann-item-${a.id}">
               <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: 5px;">
-                  <div class="announcement-date">${a.date}</div>
+                  <div class="announcement-date">${escHtml(a.date)}</div>
                   <button onclick="deleteUserAnnouncement(${a.id})" style="background:none; border:none; color:var(--error); cursor:pointer; font-size:1.1rem; line-height:1;" title="Bu duyuruyu sil">🗑️</button>
               </div>
-              <div style="color:var(--text); line-height:1.5;">${a.text}</div>
+              <div style="color:var(--text); line-height:1.5; white-space:pre-line;">${escHtml(a.text)}</div>
               ${linkHtml}
           </div>`;
       })
@@ -420,35 +208,30 @@ function openAnnouncementsModal() {
 
   document.getElementById("announcement-modal").style.display = "flex";
 
-  if (visibleAnnouncements.length > 0 && currentUsername) {
-    if (!dbUserData[currentUsername]) dbUserData[currentUsername] = {};
+  if (visibleAnnouncements.length > 0) {
+    if (!dbUserData[STUDY_KEY]) dbUserData[STUDY_KEY] = {};
     const maxSeen = Math.max(
       ...visibleAnnouncements.map((a) => Number(a.id) || 0),
     );
-    const prev = dbUserData[currentUsername].lastReadAnnouncementsTime || 0;
-    dbUserData[currentUsername].lastReadAnnouncementsTime = Math.max(
+    const prev = dbUserData[STUDY_KEY].lastReadAnnouncementsTime || 0;
+    dbUserData[STUDY_KEY].lastReadAnnouncementsTime = Math.max(
       prev,
       maxSeen,
     );
-    syncCloudData();
+    saveStudyData();
     updateBellIcon();
   }
 }
 
 // YENİ: Kullanıcının kendi listesinden duyuruyu silmesi
 function deleteUserAnnouncement(annId) {
-  if (!currentUser) {
-    showToastMessage("Silmek için giriş yapmalısınız.");
-    return;
-  }
-
-  if (!dbUserData[currentUsername].deletedAnnouncements) {
-    dbUserData[currentUsername].deletedAnnouncements = [];
+  if (!dbUserData[STUDY_KEY].deletedAnnouncements) {
+    dbUserData[STUDY_KEY].deletedAnnouncements = [];
   }
 
   // ID'yi silinenler listesine ekle ve buluta kaydet
-  dbUserData[currentUsername].deletedAnnouncements.push(annId);
-  syncCloudData();
+  dbUserData[STUDY_KEY].deletedAnnouncements.push(annId);
+  saveStudyData();
 
   // Ekranda anında gizle
   const item = document.getElementById(`ann-item-${annId}`);
@@ -501,7 +284,6 @@ function renderTextLibrary() {
 }
 
 async function openSampleText(id) {
-  if (!requireAuth(1)) return;
     try {
     const res = await fetch(sampleTextPath(id));
     if (!res.ok)
@@ -530,8 +312,8 @@ function hashReadingText(text) {
 }
 
 function getCurrentUserReadingState() {
-  if (!currentUsername || !dbUserData[currentUsername]) return null;
-  const data = dbUserData[currentUsername];
+  if (!dbUserData[STUDY_KEY]) return null;
+  const data = dbUserData[STUDY_KEY];
   if (!Array.isArray(data.readingWorks)) data.readingWorks = [];
   if (!data.readingProgress || typeof data.readingProgress !== "object") {
     data.readingProgress = {};
@@ -1347,8 +1129,7 @@ function setReadingCompletionDone(key, done) {
   if (done) state.readingCompletedIds[key] = Date.now();
   else delete state.readingCompletedIds[key];
   let chain = Promise.resolve();
-  if (typeof syncCloudData === "function") chain = Promise.resolve(syncCloudData());
-  else if (typeof saveDb === "function") chain = Promise.resolve(saveDb());
+  chain = Promise.resolve(saveStudyData());
   chain.catch(function (err) {
     console.error("Firestore okuma tamamlama / userdata", err);
     if (typeof showToastMessage === "function") {
@@ -1388,11 +1169,6 @@ window.refreshReadingCompletionUI = function () {
 };
 
 function getCurrentReadingCompletionContext() {
-  if (!currentUser || !currentUsername) {
-    if (typeof showAuthModal === "function") showAuthModal(true);
-    showToastMessage("Bu işlemi kaydetmek için giriş yapın.");
-    return null;
-  }
   const rawText = String(document.getElementById("input-text")?.value || "").trim();
   if (!rawText) {
     showToastMessage("Önce bir metin yükleyin.");
@@ -1460,56 +1236,17 @@ function updateReadingProgressForText(rawText) {
     highlightedWords: highlightedWords,
     percent: percent,
   };
-  if (typeof syncCloudData === "function") syncCloudData();
+  saveStudyData();
 }
 
 function getReadingHighlightStore() {
-  if (
-    typeof currentUsername !== "undefined" &&
-    currentUsername &&
-    typeof dbUserData !== "undefined" &&
-    dbUserData[currentUsername]
-  ) {
-    if (!dbUserData[currentUsername].readingHighlights) {
-      dbUserData[currentUsername].readingHighlights = {};
-    }
-    dbUserData[currentUsername].readingHighlights = normalizeReadingHighlightStore(
-      dbUserData[currentUsername].readingHighlights,
-    );
-    return dbUserData[currentUsername].readingHighlights;
-  }
-  if (
-    typeof window._localReadingHighlights !== "object" ||
-    !window._localReadingHighlights
-  ) {
-    try {
-      window._localReadingHighlights = JSON.parse(
-        localStorage.getItem("y_reading_highlights") || "{}",
-      );
-    } catch (e) {
-      window._localReadingHighlights = {};
-    }
-  }
-  return window._localReadingHighlights;
+  const row = dbUserData[STUDY_KEY] || (dbUserData[STUDY_KEY] = {});
+  row.readingHighlights = normalizeReadingHighlightStore(row.readingHighlights);
+  return row.readingHighlights;
 }
 
 function persistReadingHighlightStore() {
-  if (
-    typeof currentUsername !== "undefined" &&
-    currentUsername &&
-    typeof dbUserData !== "undefined" &&
-    dbUserData[currentUsername]
-  ) {
-    if (typeof syncCloudData === "function") syncCloudData();
-    else if (typeof saveDb === "function") saveDb();
-  } else {
-    try {
-      localStorage.setItem(
-        "y_reading_highlights",
-        JSON.stringify(window._localReadingHighlights || {}),
-      );
-    } catch (e) {}
-  }
+  saveStudyData();
 }
 
 function getHighlightRangesForText(rawText) {
@@ -1900,11 +1637,6 @@ window.adjustReaderFontSize = function (delta) {
 };
 
 window.persistCurrentReadingState = async function () {
-  if (!currentUser || !currentUsername) {
-    if (typeof showAuthModal === "function") showAuthModal(true);
-    showToastMessage("Kaydetmek için giriş yapın.");
-    return;
-  }
   const text = String(document.getElementById("input-text").value || "").trim();
   if (!text) {
     showToastMessage("Kaydedilecek aktif metin yok.");
@@ -1917,13 +1649,7 @@ window.persistCurrentReadingState = async function () {
   }
   updateReadingProgressForText(text);
   try {
-    if (typeof syncCloudData === "function") await syncCloudData();
-    else if (typeof saveDb === "function") await saveDb();
-    else if (window.useFirebase && window.db && window.dbUserData && window.dbUserData[currentUsername]) {
-      const payload = {};
-      payload[currentUsername] = window.dbUserData[currentUsername];
-      await window.db.collection("global").doc("userdata").set(payload, { merge: true });
-    }
+    await saveStudyData();
     if (typeof renderSavedReadingWorks === "function") renderSavedReadingWorks();
     showToastMessage("✅ Değişiklikler kalıcı olarak kaydedildi.");
   } catch (e) {
@@ -1938,7 +1664,6 @@ window.persistCurrentReadingState = async function () {
 };
 
 window.saveCurrentReadingWork = function () {
-  if (!requireAuth(1)) return;
   const text = String(document.getElementById("input-text").value || "").trim();
   if (!text) {
     showToastMessage("Önce bir metin yükleyin veya yazın.");
@@ -1973,7 +1698,7 @@ window.saveCurrentReadingWork = function () {
     title: payload.title,
   };
   updateReadingProgressForText(text);
-  syncCloudData();
+  saveStudyData();
   renderSavedReadingWorks();
   showToastMessage("✅ Metin hesabına kaydedildi.");
 };
@@ -1987,7 +1712,7 @@ window.updateSavedReadingCategory = function (workId) {
   if (!val) return;
   work.category = val;
   work.updatedAt = Date.now();
-  syncCloudData();
+  saveStudyData();
   renderSavedReadingWorks();
   showToastMessage("Kategori güncellendi.");
 };
@@ -1999,7 +1724,7 @@ window.deleteSavedReadingWork = function (workId) {
   if (!work) return;
   if (!confirm(`"${work.title}" metnini silmek istediğinize emin misiniz?`)) return;
   state.readingWorks = state.readingWorks.filter((w) => w.id !== workId);
-  syncCloudData();
+  saveStudyData();
   renderSavedReadingWorks();
   showToastMessage("Metin silindi.");
 };
@@ -2033,10 +1758,6 @@ window.onSavedReadingSearch = function (input) {
 window.renderSavedReadingWorks = function () {
   const box = document.getElementById("saved-reading-works");
   if (!box) return;
-  if (!currentUser || !currentUsername) {
-    box.innerHTML = `<div style="color:var(--text-dim); font-size:0.9rem;">Kaydedilen çalışmalar için giriş yapın.</div>`;
-    return;
-  }
   const state = getCurrentUserReadingState();
   const works = (state && state.readingWorks) || [];
   if (!works.length) {
@@ -2217,7 +1938,6 @@ function clearTextInputs() {
  * URL'den yalnızca okunabilir haber/makale metnini çeker (menü, link, reklam yok).
  */
 async function fetchContentFromUrl() {
-  if (!requireAuth(1)) return;
   const urlEl = document.getElementById("url-input");
   const statusEl = document.getElementById("url-status");
   if (!urlEl) return;
@@ -2530,7 +2250,6 @@ function ensurePdfJsWorker() {
 })();
 
 async function loadPdfFile(input) {
-  if (!requireAuth(1)) return;
   const statusEl = document.getElementById("pdf-status");
   const file = input && input.files && input.files[0];
   if (!file) return;
@@ -2601,7 +2320,7 @@ function createNewDeck() {
     if (!userDecks[cleanName]) {
       userDecks[cleanName] = [];
       lastActiveDeck = cleanName;
-      syncCloudData();
+      saveStudyData();
       populateDeckSelects();
       renderDecksAccordion();
       showToastMessage(`"${cleanName}" destesi oluşturuldu.`);
@@ -2625,7 +2344,7 @@ function saveWordToDeck() {
   } else {
     userDecks[targetDeck].push({ gr: grWord, tr: trMean });
     lastActiveDeck = targetDeck;
-    syncCloudData();
+    saveStudyData();
     renderDecksAccordion();
     populateDeckSelects();
     showToastMessage("📚 Kelime desteye eklendi.");
@@ -2642,7 +2361,7 @@ function saveWordToCustomDict() {
   const newMean = document.getElementById("wp-mean-input").value.trim();
   if (newMean) {
     userCustomDict.set(cleanWord, newMean);
-    syncCloudData();
+    saveStudyData();
     showToastMessage("💾 Sözlüğe geçici olarak işlendi.");
   }
 }
@@ -2651,7 +2370,7 @@ function saveWordToCustomDict() {
 function deleteWordFromDeck(deckName, wordIndex) {
   if (confirm("Bu kelimeyi silmek istediğinize emin misiniz?")) {
     userDecks[deckName].splice(wordIndex, 1);
-    syncCloudData();
+    saveStudyData();
     renderDecksAccordion();
     populateDeckSelects();
   }
@@ -2783,7 +2502,7 @@ function deleteDeckEntirely(event, deckName) {
     const viewSelect = document.getElementById("deck-view-select");
     if (viewSelect && viewSelect.value === deckName) viewSelect.value = "all";
 
-    syncCloudData();
+    saveStudyData();
     populateDeckSelects();
     renderDecksAccordion();
     showToastMessage(`🗑️ Deste başarıyla silindi.`);
@@ -2796,11 +2515,6 @@ function deleteDeckEntirely(event, deckName) {
 
 // Desteleri CSV Olarak İndirme (Dışa Aktar)
 function exportDecksToCSV() {
-  if (!currentUser) {
-    showToastMessage("⚠️ CSV indirmek için giriş yapmalısınız.");
-    return;
-  }
-
   // YENİ: Artık doğrudan yeni eklediğimiz deck-view-select menüsüne bakıyor.
   const viewSelect = document.getElementById("deck-view-select");
   if (!viewSelect) return;
@@ -2837,8 +2551,8 @@ function exportDecksToCSV() {
 
   let fileName =
     selectedDeck === "all"
-      ? `Tum_Desteler_${currentUsername}.csv`
-      : `${selectedDeck.replace(/[^a-zA-Z0-9]/g, "_")}_${currentUsername}.csv`;
+      ? "Tum_Desteler.csv"
+      : `${selectedDeck.replace(/[\\/:*?"<>|]/g, "_")}.csv`;
 
   link.setAttribute("download", fileName);
   link.style.visibility = "hidden";
@@ -2852,11 +2566,6 @@ function exportDecksToCSV() {
 
 // CSV Dosyasından Destelere Veri Yükleme (İçe Aktar)
 function importDecksFromCSV(event) {
-  if (!currentUser) {
-    showToastMessage("⚠️ Veri yüklemek için giriş yapmalısınız.");
-    return;
-  }
-
   const file = event.target.files[0];
   if (!file) return;
 
@@ -2907,7 +2616,7 @@ function importDecksFromCSV(event) {
     }
 
     if (importCount > 0) {
-      syncCloudData(); // Buluta kaydet
+      saveStudyData(); // Buluta kaydet
       renderDecksAccordion(); // Ekranda göster
       populateDeckSelects(); // Açılır menüleri güncelle
       showToastMessage(
@@ -3220,7 +2929,6 @@ function evalFlash(knewIt) {
 
 /* === EXAM LİBRARY VE MANTIĞI === */
 function startExamSession(examName, category) {
-  if (!requireAuth(1)) return;
   examSession = GLOBAL_SORU_BANKASI.filter(
     (q) => q.exam === examName && q.category === category,
   );
@@ -3243,7 +2951,7 @@ function startExamSession(examName, category) {
   if (currentUser) {
     const namePlaceholder = document.getElementById("osym-name-placeholder");
     if (namePlaceholder)
-      namePlaceholder.textContent = currentUsername.toUpperCase();
+      namePlaceholder.textContent = currentUser.displayName.toLocaleUpperCase("tr");
   }
   startRealClock();
   startGlobalExamTimer();
@@ -3433,7 +3141,7 @@ function finishExam() {
     }
     analysisHtml += `<tr><td>Soru ${index + 1}</td><td>${statusHtml}</td><td style="color:var(--accent2);">${formatExamTime(state.timeSpent)}</td><td>${state.selected || "-"}</td><td><b>${q.answer}</b></td></tr>`;
   });
-  if (currentUser) {
+  {
     let score = Math.round((correct / examSession.length) * 100) || 0;
     const now = new Date();
     const totalElapsedSec = Math.floor((now - examStartTime) / 1000);
@@ -3451,11 +3159,11 @@ function finishExam() {
       score: score,
       timeSpent: formatExamTime(totalElapsedSec),
     };
-    if (!dbUserData[currentUsername].examHistory) {
-      dbUserData[currentUsername].examHistory = [];
+    if (!dbUserData[STUDY_KEY].examHistory) {
+      dbUserData[STUDY_KEY].examHistory = [];
     }
-    dbUserData[currentUsername].examHistory.unshift(historyItem);
-    syncCloudData();
+    dbUserData[STUDY_KEY].examHistory.unshift(historyItem);
+    saveStudyData();
   }
   document.getElementById("exam-res-total").textContent = examSession.length;
   document.getElementById("exam-res-correct").textContent = correct;
@@ -3501,7 +3209,6 @@ function filterVideoCategory(catName) {
 }
 
 async function openVideo(videoId, title) {
-  if (!requireAuth(1)) return;
   showToastMessage("⏳ Video ve altyazılar yükleniyor...");
   try {
     const res = await fetch(`altyazilar/${videoId}.json`);
@@ -3609,7 +3316,6 @@ function renderTVLibrary() {
   grid.innerHTML = html;
 }
 function openTVChannel(url, title) {
-  if (!requireAuth(1)) return;
   document.getElementById("media-library-view").style.display = "none";
   document.getElementById("media-workspace").style.display = "block";
   document.getElementById("active-media-title").textContent =
@@ -3650,7 +3356,6 @@ function renderRadioLibrary() {
   grid.innerHTML = html;
 }
 function openRadioChannel(url, title) {
-  if (!requireAuth(1)) return;
   if (hlsInstance) hlsInstance.destroy();
   document.getElementById("hls-player").pause();
   const radioBox = document.getElementById("radio-player-box");
@@ -3681,7 +3386,6 @@ function renderNewspaperLibrary() {
   grid.innerHTML = html;
 }
 function openNewspaper(url) {
-  if (!requireAuth(1)) return;
   showToastMessage(
     "Haber sitesi yeni sekmede açılıyor. Okumak istediğiniz haberin linkini kopyalamayı unutmayın!",
   );
@@ -3944,57 +3648,13 @@ function getMergedPracticeCatalogForView() {
   ).forEach(add);
   (window.TEACHER_PUBLIC_PRACTICES_LIST || []).forEach(add);
 
-  const uname =
-    typeof currentUsername !== "undefined" && currentUsername
-      ? currentUsername
-      : "";
-  const urole = currentUser && currentUser.role;
-
-  if (typeof dbUserData !== "undefined" && dbUserData && uname) {
-    Object.keys(dbUserData).forEach((teacherU) => {
-      const priv =
-        dbUserData[teacherU] && dbUserData[teacherU].teacherPrivatePractices;
-      if (!Array.isArray(priv) || !priv.length) return;
-      let include = false;
-      if (urole === "admin") include = true;
-      else if (teacherU === uname && (urole === "teacher" || urole === "admin"))
-        include = true;
-      else if (urole !== "teacher" && urole !== "admin") {
-        priv.forEach((p) => {
-          if (
-            !p ||
-            !p.id ||
-            typeof window.kursStudentMaySeeTeacherPrivatePractice !== "function"
-          ) {
-            return;
-          }
-          if (
-            window.kursStudentMaySeeTeacherPrivatePractice(
-              teacherU,
-              uname,
-              p.id,
-            )
-          ) {
-            add(p);
-          }
-        });
-        include = false;
-      }
-      if (include) priv.forEach(add);
-    });
-  }
+  // Öğretmenin özel alıştırmaları kendi tarayıcısında durur; öğrenciye ödevle birlikte gider
+  if (currentUser && currentUser.role !== "student") getTeacherPrivatePractices().forEach(add);
   return out;
 }
 
 function persistPracticesCatalog() {
-  try {
-    localStorage.setItem("y_practices_db", JSON.stringify(PRACTICE_CATALOG));
-  } catch (e) { /* ignore */ }
-  if (typeof useFirebase !== "undefined" && useFirebase && typeof db !== "undefined") {
-    db.collection("global").doc("practices").set({ list: PRACTICE_CATALOG }).catch(function (err) {
-      console.error("persistPracticesCatalog", err);
-    });
-  }
+  return publishContent("practices", { list: PRACTICE_CATALOG });
 }
 
 function applyArrayOrderMoveInPlace(arr, fromIdx, toIdx) {
@@ -4025,12 +3685,11 @@ function applyGlobalPracticeOrderMove(fromIdx, toIdx) {
 }
 
 function applyTeacherPrivatePracticeOrderMove(fromIdx, toIdx) {
-  if (!currentUsername || !dbUserData[currentUsername]) return;
-  const arr = dbUserData[currentUsername].teacherPrivatePractices;
+  if (!dbUserData[STUDY_KEY]) return;
+  const arr = dbUserData[STUDY_KEY].teacherPrivatePractices;
   if (!Array.isArray(arr)) return;
   if (!applyArrayOrderMoveInPlace(arr, fromIdx, toIdx)) return;
-  if (typeof saveDb === "function") saveDb();
-  if (typeof syncCloudData === "function") syncCloudData();
+  saveStudyData();
   if (typeof renderPracticeLibrary === "function") renderPracticeLibrary();
   renderTeacherStudioPracticeList();
   if (typeof window.renderTeacherPrivateMaterials === "function") {
@@ -4050,11 +3709,7 @@ function applyTeacherPublicPracticeOrderMove(fromIdx, toIdx) {
   const next = nonMine.slice();
   next.splice(insertAt, 0, ...mineObjs);
   window.TEACHER_PUBLIC_PRACTICES_LIST = next;
-  if (typeof useFirebase !== "undefined" && useFirebase && db) {
-    db.collection("global").doc("teacher_public_practices").set({ list: next }).catch(function (e) {
-      console.error("teacher_public_practices", e);
-    });
-  }
+  publishMyPractices(mineObjs);
   if (typeof renderPracticeLibrary === "function") renderPracticeLibrary();
   renderTeacherStudioPracticeList();
 }
@@ -4201,7 +3856,6 @@ function renderPracticeLibrary() {
 // YDS Soru Çözüm Ekranını Açan Özel Fonksiyon
 // YDS Soru Çözüm Ekranını Açan Özel Fonksiyon
 window.openYdsPractice = function (examName) {
-  if (!requireAuth(1)) return;
 
   const questions = GLOBAL_SORU_BANKASI.filter((q) => q.exam === examName);
   if (!questions || questions.length === 0) return;
@@ -4571,17 +4225,16 @@ function deletePracticeFromAdmin(id, source) {
           ),
       );
       window.TEACHER_PUBLIC_PRACTICES_LIST = next;
-      if (typeof useFirebase !== "undefined" && useFirebase && db) {
-        db.collection("global").doc("teacher_public_practices").set({ list: next });
-      }
+      publishMyPractices(next.filter((p) => p.authorUsername === currentUsername)).then((ok) => {
+        if (ok) renderTeacherStudioPracticeList();
+      });
     } else {
-      if (!dbUserData[currentUsername]) return;
-      const arr = dbUserData[currentUsername].teacherPrivatePractices || [];
-      dbUserData[currentUsername].teacherPrivatePractices = arr.filter(
+      if (!dbUserData[STUDY_KEY]) return;
+      const arr = dbUserData[STUDY_KEY].teacherPrivatePractices || [];
+      dbUserData[STUDY_KEY].teacherPrivatePractices = arr.filter(
         (p) => p.id !== id,
       );
-      if (typeof saveDb === "function") saveDb();
-      if (typeof syncCloudData === "function") syncCloudData();
+      saveStudyData();
     }
     if (typeof renderPracticeLibrary === "function") renderPracticeLibrary();
     renderTeacherStudioPracticeList();
@@ -4703,7 +4356,6 @@ function tokenizePracText(text, questionsArray = null) {
 
 // 2. Öğrenci Ekranı (Okuma ve Çözme Arayüzü)
 function openPractice(id) {
-  if (!requireAuth(1)) return;
 
   const prac = findPracticeInMergedCatalog(id);
   if (!prac) return;
@@ -4979,21 +4631,19 @@ function savePracticeFromForm() {
         list.push(newPrac);
       }
       window.TEACHER_PUBLIC_PRACTICES_LIST = list;
-      if (typeof useFirebase !== "undefined" && useFirebase && db) {
-        db.collection("global").doc("teacher_public_practices").set({ list });
-      }
-      showToastMessage("✅ Genel alıştırma kaydedildi (tüm kullanıcılar).");
+      publishMyPractices(list.filter((p) => p.authorUsername === currentUsername)).then((ok) => {
+        if (ok) showToastMessage("Genel alıştırma yayınlandı.");
+      });
     } else {
-      if (!dbUserData[currentUsername]) dbUserData[currentUsername] = {};
-      if (!Array.isArray(dbUserData[currentUsername].teacherPrivatePractices)) {
-        dbUserData[currentUsername].teacherPrivatePractices = [];
+      if (!dbUserData[STUDY_KEY]) dbUserData[STUDY_KEY] = {};
+      if (!Array.isArray(dbUserData[STUDY_KEY].teacherPrivatePractices)) {
+        dbUserData[STUDY_KEY].teacherPrivatePractices = [];
       }
-      const arr = dbUserData[currentUsername].teacherPrivatePractices;
+      const arr = dbUserData[STUDY_KEY].teacherPrivatePractices;
       const ix = arr.findIndex((p) => p.id === id);
       if (ix > -1) arr[ix] = newPrac;
       else arr.push(newPrac);
-      if (typeof saveDb === "function") saveDb();
-      if (typeof syncCloudData === "function") syncCloudData();
+      saveStudyData();
       showToastMessage("✅ Özel alıştırma kaydedildi.");
     }
 
@@ -5233,17 +4883,10 @@ function saveYdsExplanation() {
     if (qIndex > -1) {
         GLOBAL_SORU_BANKASI[qIndex].explanation = expText;
         
-        let savedExplanations = JSON.parse(localStorage.getItem('y_yds_explanations')) || {};
-        savedExplanations[qId] = expText;
-        localStorage.setItem('y_yds_explanations', JSON.stringify(savedExplanations));
-        
-        if (typeof db !== 'undefined' && db !== null) {
-            db.collection("global").doc("yds_explanations").set(savedExplanations, { merge: true })
-              .then(() => console.log("☁️ Çözüm Firebase bulutuna başarıyla kaydedildi!"))
-              .catch(err => console.error("Firebase kayıt hatası:", err));
-        }
-        
-        showToastMessage("✅ Soru çözümü buluta ve cihaza kaydedildi!");
+        window.YDS_EXPLANATIONS = { ...(window.YDS_EXPLANATIONS || {}), [qId]: expText };
+        publishContent("yds_explanations", window.YDS_EXPLANATIONS).then((ok) => {
+            if (ok) showToastMessage("Soru çözümü yayınlandı.");
+        });
         
         if(typeof openYdsPractice === 'function') {
             const examName = document.getElementById('admin-yds-exam-select').value;
@@ -5256,50 +4899,13 @@ function saveYdsExplanation() {
     }
 }
 
-// 5. Başka Cihazdan (Örn: Telefondan) Girildiğinde Çözümleri ANINDA Çeken (Canlı) Fonksiyon
-function listenForYdsExplanations() {
-    if (typeof db !== 'undefined' && db !== null) {
-        db.collection("global").doc("yds_explanations").onSnapshot((doc) => {
-            if (doc.exists) {
-                const cloudExplanations = doc.data();
-                
-                localStorage.setItem('y_yds_explanations', JSON.stringify(cloudExplanations));
-                
-                if (typeof GLOBAL_SORU_BANKASI !== 'undefined' && GLOBAL_SORU_BANKASI.length > 0) {
-                    for (let qId in cloudExplanations) {
-                        const realQ = GLOBAL_SORU_BANKASI.find(q => String(q.id) === String(qId));
-                        if (realQ) {
-                            realQ.explanation = cloudExplanations[qId];
-                        }
-                    }
-                }
-                console.log("☁️ 🔄 YDS Çözümleri Firebase'den CANLI olarak çekildi!");
-            }
-        }, (error) => {
-            if (error && error.code === "permission-denied") return;
-            console.warn("Firebase YDS canlı dinleme hatası:", error);
-        });
-    }
+/** Yayınlanmış çözümleri sorulara işler (içerik veya sorular yüklenince çağrılır) */
+function applyYdsExplanations() {
+    const map = window.YDS_EXPLANATIONS || {};
+    (window.GLOBAL_SORU_BANKASI || []).forEach(q => {
+        if (map[q.id] !== undefined) q.explanation = map[q.id];
+    });
 }
-
-// Telefonun internet hızına bağlı kalmamak için 2 saniye sonra canlı dinlemeyi başlat
-setTimeout(listenForYdsExplanations, 2000);
-
-// 6. Sisteme "Yazılan Açıklamaları Hatırla" Mantığını Aşılayan Güçlü Tetikleyici
-setInterval(() => {
-    if (typeof GLOBAL_SORU_BANKASI === 'undefined' || GLOBAL_SORU_BANKASI.length === 0) return;
-    
-    const savedExplanations = JSON.parse(localStorage.getItem('y_yds_explanations'));
-    if (savedExplanations) {
-        for (let qId in savedExplanations) {
-            const realQ = GLOBAL_SORU_BANKASI.find(q => String(q.id) === String(qId));
-            if (realQ && realQ.explanation !== savedExplanations[qId]) {
-                realQ.explanation = savedExplanations[qId];
-            }
-        }
-    }
-}, 2000);
-
 
 try { window.GLOBAL_LESSONS = JSON.parse(localStorage.getItem('y_lessons_db')) || []; } catch (e) { window.GLOBAL_LESSONS = []; }
 
@@ -5365,6 +4971,7 @@ window.fetchExamData = async function() {
       window.GLOBAL_SORU_BANKASI = window.GLOBAL_SORU_BANKASI_EMBEDDED;
       GLOBAL_SORU_BANKASI.length = 0;
       window.GLOBAL_SORU_BANKASI_EMBEDDED.forEach(q => GLOBAL_SORU_BANKASI.push(q));
+      applyYdsExplanations();
       window.renderExamLibrary();
       if (typeof window.renderPracticeLibrary === 'function') window.renderPracticeLibrary();
       return;
@@ -5401,6 +5008,7 @@ window.fetchExamData = async function() {
     // let GLOBAL_SORU_BANKASI (helpers.js) da güncelle
     GLOBAL_SORU_BANKASI.length = 0;
     window.GLOBAL_SORU_BANKASI.forEach(q => GLOBAL_SORU_BANKASI.push(q));
+    applyYdsExplanations();
 
     // Veriler çekildikten sonra ekrana çiz
     window.renderExamLibrary();
@@ -5426,56 +5034,6 @@ window.persistLessonsDb = async function () {
     try {
         localStorage.setItem('y_lessons_db', JSON.stringify(window.GLOBAL_LESSONS));
     } catch (e) { /* ignore */ }
-    const cloudEnabled = !!(window.useFirebase || (typeof useFirebase !== 'undefined' && useFirebase));
-    const cloudDb = window.db || (typeof db !== 'undefined' ? db : null);
-    if (window.USE_STATIC_LESSONS_DB) {
-        return;
-    }
-    if (cloudEnabled && cloudDb) {
-        try {
-            const lessonsCol = cloudDb.collection('global_lessons');
-            const existingSnap = await lessonsCol.get();
-            const existingIds = new Set(existingSnap.docs.map(function (d) { return d.id; }));
-
-            const ops = [];
-            window.GLOBAL_LESSONS.forEach(function (lesson, idx) {
-                if (!lesson || typeof lesson !== "object") return;
-                const rawId = String(lesson.id || "").trim();
-                const docId = rawId || ("lesson_" + idx);
-                const payload = {
-                    ...lesson,
-                    id: docId,
-                    __order: idx,
-                    updatedAt: Date.now(),
-                };
-                ops.push({ type: "set", ref: lessonsCol.doc(docId), data: payload });
-                existingIds.delete(docId);
-            });
-
-            existingIds.forEach(function (id) {
-                ops.push({ type: "delete", ref: lessonsCol.doc(id) });
-            });
-
-            const CHUNK_SIZE = 450;
-            for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
-                const batch = cloudDb.batch();
-                ops.slice(i, i + CHUNK_SIZE).forEach(function (op) {
-                    if (op.type === "set") batch.set(op.ref, op.data, { merge: true });
-                    else if (op.type === "delete") batch.delete(op.ref);
-                });
-                await batch.commit();
-            }
-
-            // Geriye uyumluluk: eski istemciler global/lessons_db belgesini okuyor.
-            // Aynı veriyi oraya da yazarak farklı cihaz/sürümde görünürlüğü koru.
-            await cloudDb.collection('global').doc('lessons_db').set({
-                list: window.GLOBAL_LESSONS,
-                updatedAt: Date.now(),
-            });
-        } catch (err) {
-            console.error('persistLessonsDb', err);
-        }
-    }
 };
 
 /** fromIdx: kaynak; toIdx: hedef satırın indeksi (o satırın yerine), veya -1 = listenin sonu */
@@ -6103,7 +5661,7 @@ window.deleteLesson = function(id) {
 /* ==========================================
  * SEKMELERİ GİZLE/GÖSTER MOTORU
  * ========================================== */
-const MAIN_TAB_IDS = ['read', 'video', 'media', 'dict', 'exam', 'practice', 'quiz', 'chat', 'lessons', 'kurs', 'review'];
+const MAIN_TAB_IDS = ['learn', 'profile', 'read', 'video', 'media', 'dict', 'exam', 'practice', 'quiz', 'chat', 'lessons', 'kurs', 'review'];
 const MAIN_TAB_STORAGE_KEY = 'y_main_tab';
 
 /** #/kurs veya #kurs biçimi */
@@ -6126,6 +5684,8 @@ function parseMainTabFromPathname() {
         const parts = path.split('/').filter(Boolean);
         const last = (parts[parts.length - 1] || '').toLowerCase();
         const slugMap = {
+            learn: 'learn', dersler: 'learn',
+            profile: 'profile', profil: 'profile',
             read: 'read', okuma: 'read',
             quiz: 'quiz', 'ogretici-test': 'quiz',
             video: 'video',
@@ -6166,8 +5726,7 @@ function syncMainTabToUrl(tabName) {
 window.restoreLastMainTab = function () {
     try {
         const saved = localStorage.getItem(MAIN_TAB_STORAGE_KEY);
-        if (!saved || !MAIN_TAB_IDS.includes(saved)) return;
-        window.switchMainTab(saved);
+        window.switchMainTab(MAIN_TAB_IDS.includes(saved) ? saved : 'learn', { skipUrl: true });
     } catch (e) { /* ignore */ }
 };
 
@@ -6228,6 +5787,8 @@ window.switchMainTab = function (tabName, opts) {
         if (tabName === 'quiz' && typeof populateDeckSelects === 'function') {
             populateDeckSelects();
         }
+        if (tabName === 'learn' && typeof window.renderLearnHome === 'function') window.renderLearnHome();
+        if (tabName === 'profile' && typeof window.renderProfile === 'function') window.renderProfile();
         if (tabName === 'review' && typeof window.renderReviewHome === 'function') {
             window.renderReviewHome();
         }
@@ -6235,9 +5796,6 @@ window.switchMainTab = function (tabName, opts) {
             if (typeof renderPracticeLibrary === 'function') renderPracticeLibrary();
         }
         if (tabName === 'kurs') {
-            if (typeof window.checkNewKursAssignmentToasts === 'function') {
-                window.checkNewKursAssignmentToasts();
-            }
             if (typeof window.renderKursPanel === 'function') {
                 window.renderKursPanel();
             }

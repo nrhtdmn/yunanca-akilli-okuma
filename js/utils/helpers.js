@@ -1,29 +1,42 @@
 // --- KÜRESEL (GLOBAL) DEĞİŞKENLER ---
-let dbUsers;
-try { dbUsers = JSON.parse(localStorage.getItem('y_users_db')) || {}; } catch(e) { dbUsers = {}; localStorage.removeItem('y_users_db'); }
-dbUsers['nurhat'] = { password: 'Deniz28', role: 'admin', status: 'approved', isPremium: true, credits: 999999 };
-window.dbUsers = dbUsers; // window.dbUsers ile let dbUsers her zaman aynı objeyi gösterir
+/** Derslerdeki kişilerin görünen adları (kurs.js doldurur): uid -> { displayName, role } */
+const dbUsers = {};
 
-let dbUserData;
-try { dbUserData = JSON.parse(localStorage.getItem('y_userdata_db')) || {}; } catch(e) { dbUserData = {}; localStorage.removeItem('y_userdata_db'); }
-window.dbUserData = dbUserData; // window.dbUserData ile let dbUserData her zaman aynı objeyi gösterir
+/** Bu tarayıcıdaki çalışma verisinin anahtarı. Giriş yapılsa da yapılmasa da aynı veri kullanılır. */
+const STUDY_KEY = "ben";
 
-let dbAnnouncements;
-try { dbAnnouncements = JSON.parse(localStorage.getItem('y_announcements_db')) || []; } catch(e) { dbAnnouncements = []; localStorage.removeItem('y_announcements_db'); }
+const dbUserData = (function openStudyData() {
+  const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+  const all = read("y_userdata_db") || {};
+  let row = all[STUDY_KEY];
+  if (!row) {
+    // Eski sürüm tüm üyelerin verisini ve şifrelerini bu tarayıcıya indiriyordu.
+    // Yalnız burada oturum açmış kişinin çalışmaları alınır, gerisi silinir.
+    const old = localStorage.getItem("y_currentUser");
+    row = (old && all[old]) || {};
+    if (!row.readingHighlights) row.readingHighlights = read("y_reading_highlights") || {};
+    const days = localStorage.getItem("y_review_days_" + (old || "misafir"));
+    if (days && !localStorage.getItem("y_review_days")) localStorage.setItem("y_review_days", days);
+  }
+  const data = { [STUDY_KEY]: row };
+  try {
+    localStorage.setItem("y_userdata_db", JSON.stringify(data));
+    ["y_users_db", "y_currentUser", "y_announcements_db", "y_kurs_classes", "y_kurs_assignments", "y_kurs_submissions",
+      "y_kurs_threads", "y_reading_highlights", "y_practices_db", "y_yds_explanations", "y_visitor_id", "y_traffic_unique_day",
+    ].forEach((k) => localStorage.removeItem(k));
+    Object.keys(localStorage).filter((k) => k.startsWith("y_review_days_")).forEach((k) => localStorage.removeItem(k));
+  } catch (e) { console.error("Eski veriler temizlenemedi", e); }
+  return data;
+})();
 
-// YENİ EKLENEN SATIR: Referansın kaybolmaması için window objesine bağladık
-window.dbAnnouncements = dbAnnouncements;
+const dbAnnouncements = [];
 
-
-let useFirebase = false;
-let db = null;
-let currentUser = null;
-let currentUsername = localStorage.getItem('y_currentUser') || null;
+let currentUser = null;      // giriş yapan üye; yoksa null
+let currentUsername = null;  // üyenin Firebase kimliği (uid)
 
 let userDecks = { "Genel Kelimeler": [] };
 let userCustomDict = new Map();
 let lastActiveDeck = "Genel Kelimeler";
-let isLoginMode = true;
 
 // TTS / Medya Oynatıcı Değişkenleri
 let ttsSupported = false, ttsVoice = null, isPaused = false, globalTextForTTS = "", allWordSpans = []; 

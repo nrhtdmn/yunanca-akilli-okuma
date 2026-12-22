@@ -1,23 +1,106 @@
 rules_version = '2';
-// Bu Yunanca uygulaması veriyi `global` koleksiyonunda tutar (örn. global/users, global/userdata).
-// Ayrıca başka bir yapı için `users/{userId}` altında Auth tabanlı kurallar kullanıyorsanız aşağıdaki blok kalır.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function role() {
+      return get(/databases/$(database)/documents/members/$(me())).data.role;
+    }
+    function hasMember() { return signedIn() && exists(/databases/$(database)/documents/members/$(me())); }
+    function isAdmin() { return hasMember() && role() == 'admin'; }
+    function isTeacher() { return hasMember() && role() in ['teacher', 'admin']; }
+    function text(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
 
-    // (Sizin mevcut kuralınız) Firebase ile giriş yapmış kullanıcı kendi alt yoluna erişsin
-    match /users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+    // Üye kaydı: herkes kendininkini görür. Rolü yalnız yönetici değiştirir.
+    match /members/{uid} {
+      allow read: if signedIn() && (uid == me() || isAdmin());
+      allow create: if signedIn() && uid == me()
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'classes', 'emailNotify', 'createdAt'])
+        && text(request.resource.data.name, 80)
+        && request.resource.data.role == 'student'
+        && request.resource.data.classes == []
+        && request.resource.data.email == request.auth.token.get('email', '')
+        && request.resource.data.emailNotify is bool
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedIn() && (
+        (uid == me()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'classes', 'emailNotify'])
+          && text(request.resource.data.name, 80)
+          && request.resource.data.classes is list && request.resource.data.classes.size() <= 50
+          && request.resource.data.emailNotify is bool)
+        || (isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+          && request.resource.data.role in ['student', 'teacher', 'admin']));
     }
 
-    // Yunanca Okulu — istemciden okuma/yazma (global altındaki tüm belgeler + alt yollar)
-    match /global/{document=**} {
-      allow read, write: if true;
+    // Site içeriği: herkes okur, yönetici yayınlar.
+    match /global/{doc} {
+      allow read: if doc in ['site_announcements', 'practices', 'yds_explanations', 'teacher_public_practices'];
+      allow write: if doc == 'teacher_public_practices' && isTeacher();
+      // Eski düzenin belgeleri (users, userdata, kurs_data...) yalnız yöneticiye açık.
+      allow read, write: if isAdmin();
     }
 
-    // Konu anlatımı yeni yapıda global_lessons koleksiyonunda tutuluyor.
-    // Bu koleksiyona erişim kapalı olursa dersler cihazlar arası senkronize olmaz.
-    match /global_lessons/{document=**} {
-      allow read, write: if true;
+    match /classes/{code} {
+      function cls() { return get(/databases/$(database)/documents/classes/$(code)).data; }
+      function owns() { return signedIn() && cls().teacherUid == me(); }
+      function joined() { return signedIn() && exists(/databases/$(database)/documents/classes/$(code)/members/$(me())); }
+
+      // Kodu bilen üye sınıfın adını görür; listeyi yalnız sahibi alabilir.
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.teacherUid == me();
+      allow create: if isTeacher() && code.matches('^[A-Z0-9]{8}$')
+        && request.resource.data.keys().hasOnly(['name', 'teacherUid', 'teacherName', 'createdAt'])
+        && request.resource.data.teacherUid == me()
+        && text(request.resource.data.name, 80) && text(request.resource.data.teacherName, 80);
+      allow delete: if signedIn() && resource.data.teacherUid == me();
+
+      match /members/{uid} {
+        allow read: if signedIn() && (uid == me() || owns());
+        allow create: if signedIn() && uid == me()
+          && exists(/databases/$(database)/documents/classes/$(code))
+          && cls().teacherUid != me()
+          && request.resource.data.keys().hasOnly(['name', 'joinedAt'])
+          && text(request.resource.data.name, 80);
+        allow delete: if signedIn() && (uid == me() || owns());
+      }
+
+      match /assignments/{aid} {
+        allow read: if joined() || owns();
+        allow create, update, delete: if owns();
+      }
+
+      match /submissions/{sid} {
+        allow read: if signedIn() && (owns() || (resource.data.uid == me() && joined()));
+        allow create: if joined()
+          && request.resource.data.keys().hasOnly(['aid', 'uid', 'answers', 'timeSpent', 'completedAt'])
+          && request.resource.data.uid == me()
+          && request.resource.data.aid is string
+          && sid == request.resource.data.aid + '_' + me()
+          && request.resource.data.answers is map && request.resource.data.answers.size() <= 500
+          && request.resource.data.timeSpent is int && request.resource.data.timeSpent >= 0
+          && request.resource.data.completedAt == request.time
+          && canSubmit(get(/databases/$(database)/documents/classes/$(code)/assignments/$(request.resource.data.aid)).data);
+        allow update: if owns()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['teacherNote', 'teacherGrade']);
+        allow delete: if owns();
+      }
+      function canSubmit(a) {
+        return (a.dueAt == null || request.time <= a.dueAt)
+          && (a.studentUids.size() == 0 || me() in a.studentUids);
+      }
+
+      // Öğretmen ile bir öğrencinin yazışması
+      match /threads/{uid}/messages/{mid} {
+        allow read: if signedIn() && (owns() || (uid == me() && joined()));
+        allow create: if signedIn() && (owns() || (uid == me() && joined()))
+          && request.resource.data.keys().hasOnly(['from', 'body', 'createdAt'])
+          && request.resource.data.from == me()
+          && text(request.resource.data.body, 4000)
+          && request.resource.data.createdAt == request.time;
+        allow delete: if owns();
+      }
     }
+    // Burada yazmayan her yol kapalıdır.
   }
 }

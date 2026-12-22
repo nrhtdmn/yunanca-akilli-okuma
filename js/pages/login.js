@@ -1,313 +1,287 @@
-function sendTelegramRegistrationNotice(label) {
-  const botToken = "8741748332:AAEZI5xsFw6gLW5MnvsRGYKn91KrkieppaQ";
-  const chatId = "5546102141";
-  const mesaj = `🚨 Yeni Kayıt Geldi!\n\n👤 ${label}\n\nLütfen Yunanca Okulu (www.yunancaokulu.com) paneline girip onaylayın.`;
-  const telegramUrl = `https://api.telegram.org/bot${botToken}/sendMessage?chat_id=${chatId}&text=${encodeURIComponent(mesaj)}`;
-  fetch(telegramUrl).then(() => console.log("Telegram bildirimi gönderildi.")).catch((e) => console.error("Telegram bildirimi başarısız:", e));
-}
+/* ==========================================
+ * ÜYELİK (Firebase Authentication)
+ *
+ * Şifreler Firebase'de tutulur; bu site hiçbir şifreyi görmez, saklamaz.
+ * Üye kaydı: members/{uid} = { name, email, role, classes, emailNotify, createdAt }
+ * Rolü yalnız yönetici değiştirebilir (firestore.rules).
+ * ========================================== */
+const SIGNED_IN_FLAG = "y_signed_in";
+let authMode = "login";
+let authBusy = false;
+let authWatchStarted = false;
+let pendingName = "";
+let justSignedIn = false; // sayfa yenilenince karşılama tekrar çıkmasın
 
-function submitAuth() {
-  const u = document.getElementById("auth-username").value.trim();
-  const p = document.getElementById("auth-password").value.trim();
-  if (!u || !p) {
-    showToastMessage("Kullanıcı adı ve şifre boş olamaz.");
-    return;
-  }
-
-  if (isLoginMode) {
-    const row = dbUsers[u];
-    if (row && row.authProvider === "google") {
-      showToastMessage("Bu hesap Google ile açılmış. Lütfen «Google ile devam et» kullanın.");
-      return;
-    }
-    if (row && row.password === p) {
-      if (typeof ensureUnlimitedMembership === "function" && ensureUnlimitedMembership(row)) saveDb();
-      currentUser = row;
-      currentUsername = u;
-      localStorage.setItem("y_currentUser", u);
-      loadUserData();
-      if (typeof window.fetchAndAttachUserStateSync === "function") {
-        window.fetchAndAttachUserStateSync(u).catch(function (e) {
-          console.error("fetchAndAttachUserStateSync", e);
-        });
-      }
-      if (typeof renderSavedReadingWorks === "function") renderSavedReadingWorks();
-      closeAuthModal();
-      updateUserUI();
-      showToastMessage(`Hoş geldin, ${u}!`);
-    } else {
-      showToastMessage("❌ Hatalı kullanıcı adı veya şifre.");
-    }
-  } else {
-    if (dbUsers[u]) {
-      showToastMessage("❌ Bu kullanıcı adı zaten alınmış.");
-      return;
-    }
-    const fnEl = document.getElementById("auth-fullname");
-    const emEl = document.getElementById("auth-email");
-    const fullName = fnEl && fnEl.value.trim();
-    const regEmail = emEl && emEl.value.trim().toLowerCase();
-    if (regEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regEmail)) {
-      showToastMessage("Geçerli bir e-posta girin veya e-posta alanını boş bırakın.");
-      return;
-    }
-    dbUsers[u] = {
-      password: p,
-      role: "user",
-      status: "approved",
-      isPremium: true,
-      credits: 999999,
-      authProvider: "password",
-    };
-    if (fullName) dbUsers[u].displayName = fullName;
-    if (fullName) dbUsers[u].fullName = fullName;
-    if (regEmail) {
-      dbUsers[u].contactEmail = regEmail;
-      dbUsers[u].email = regEmail;
-    }
-    saveDb();
-    currentUser = dbUsers[u];
-    currentUsername = u;
-    localStorage.setItem("y_currentUser", u);
-    loadUserData();
-    if (typeof window.fetchAndAttachUserStateSync === "function") {
-      window.fetchAndAttachUserStateSync(u).catch(function (e) {
-        console.error("fetchAndAttachUserStateSync", e);
-      });
-    }
-    if (typeof renderSavedReadingWorks === "function") renderSavedReadingWorks();
-    closeAuthModal();
-    updateUserUI();
-    showToastMessage("✅ Kayıt başarılı! Tüm özellikler sınırsız açık.");
-    sendTelegramRegistrationNotice(`Kullanıcı: ${u}${fullName ? " — " + fullName : ""}${regEmail ? " — " + regEmail : ""}`);
-  }
-}
-
-async function signInWithGoogle() {
-  if (typeof firebase === "undefined" || typeof firebase.auth !== "function") {
-    showToastMessage("Firebase Auth yüklenemedi.");
-    return;
-  }
-  const provider = new firebase.auth.GoogleAuthProvider();
-  provider.setCustomParameters({ prompt: "select_account" });
-  provider.addScope("email");
-  provider.addScope("profile");
-  try {
-    await firebase.auth().signInWithPopup(provider);
-  } catch (e) {
-    if (e.code === "auth/popup-closed-by-user") return;
-    if (e.code === "auth/account-exists-with-different-credential") {
-      showToastMessage("Bu e-posta farklı bir yöntemle kayıtlı. Önce kullanıcı adı/şifre ile deneyin.");
-      return;
-    }
-    console.error(e);
-    showToastMessage("Google ile giriş başarısız: " + (e.message || e.code));
-  }
-}
-
-/**
- * Google e-postasına karşılık gelen dbUsers anahtarı.
- * Kullanıcı adı + şifre ile kayıtlı hesapta contactEmail aynıysa aynı hesaba bağlanır (userdata anahtarı tutarlı kalır).
- */
-function resolveGoogleAccountStorageKey(emailLower) {
-  const dbu = window.dbUsers;
-  if (!dbu || typeof dbu !== "object" || !emailLower) return emailLower;
-  if (dbu[emailLower] && typeof dbu[emailLower] === "object") return emailLower;
-  const keys = Object.keys(dbu);
-  for (let i = 0; i < keys.length; i++) {
-    const k = keys[i];
-    const row = dbu[k];
-    if (!row || typeof row !== "object") continue;
-    const ce = String(row.contactEmail || row.email || "").toLowerCase().trim();
-    if (ce && ce === emailLower) return k;
-  }
-  return emailLower;
-}
-
-/** Firestore yüklendikten veya oturum değişince çağrılır */
-window.syncAuthUserWithApp = async function syncAuthUserWithApp() {
-  if (typeof firebase === "undefined" || typeof firebase.auth !== "function") return;
-  const user = firebase.auth().currentUser;
-  if (!user || !user.email) return;
-  if (typeof dbUsers === "undefined" || !window.dbUsers) return;
-
-  const email = user.email.toLowerCase();
-
-  if (!window.__usersDocSyncedFromFirestore && window.useFirebase && window.db) {
-    try {
-      const snap = await window.db.collection("global").doc("users").get();
-      if (snap.exists && typeof window.ingestUsersDoc === "function") {
-        window.ingestUsersDoc(snap);
-      }
-    } catch (err) {
-      console.warn("Google oturumu: kullanıcı listesi yeniden okunamadı", err);
-    }
-  }
-
-  const dbu = window.dbUsers;
-  const accountKey = resolveGoogleAccountStorageKey(email);
-  const isNew = !dbu[accountKey];
-
-  if (isNew) {
-    dbu[accountKey] = {
-      email: email,
-      uid: user.uid,
-      authProvider: "google",
-      displayName: user.displayName || "",
-      photoURL: user.photoURL || "",
-      role: "user",
-      status: "approved",
-      isPremium: true,
-      credits: 999999,
-      emailNotify: true,
-    };
-    saveDb();
-    sendTelegramRegistrationNotice(`Google: ${email}`);
-    if (typeof showToastMessage === "function") {
-      showToastMessage("✅ Google hesabı kaydedildi. Tüm özellikler sınırsız açık.");
-    }
-  } else {
-    dbu[accountKey].uid = user.uid;
-    dbu[accountKey].email = email;
-    if (user.displayName) dbu[accountKey].displayName = user.displayName;
-    if (user.photoURL) dbu[accountKey].photoURL = user.photoURL;
-    if (!dbu[accountKey].authProvider) dbu[accountKey].authProvider = "google";
-    if (dbu[accountKey].emailNotify === undefined) dbu[accountKey].emailNotify = true;
-    saveDb();
-  }
-
-  if (typeof ensureUnlimitedMembership === "function" && ensureUnlimitedMembership(dbu[accountKey])) {
-    saveDb();
-  }
-  currentUser = dbu[accountKey];
-  currentUsername = accountKey;
-  localStorage.setItem("y_currentUser", accountKey);
-  if (typeof loadUserData === "function") loadUserData();
-  if (typeof window.fetchAndAttachUserStateSync === "function") {
-    window.fetchAndAttachUserStateSync(accountKey).catch(function (e) {
-      console.error("fetchAndAttachUserStateSync", e);
-    });
-  }
-  if (typeof renderSavedReadingWorks === "function") renderSavedReadingWorks();
-  if (typeof updateUserUI === "function") updateUserUI();
-  if (typeof closeAuthModal === "function") closeAuthModal();
+const AUTH_ERRORS = {
+  "auth/invalid-email": "E-posta adresi geçerli değil.",
+  "auth/user-disabled": "Bu hesap kapatılmış.",
+  "auth/user-not-found": "E-posta veya şifre hatalı.",
+  "auth/wrong-password": "E-posta veya şifre hatalı.",
+  "auth/invalid-credential": "E-posta veya şifre hatalı.",
+  "auth/invalid-login-credentials": "E-posta veya şifre hatalı.",
+  "auth/internal-error": "E-posta veya şifre hatalı.",
+  "auth/email-already-in-use": "Bu e-posta ile hesap var. Giriş yapın veya şifrenizi sıfırlayın.",
+  "auth/weak-password": "Daha uzun bir şifre seçin.",
+  "auth/too-many-requests": "Çok fazla deneme yapıldı. Biraz sonra yeniden deneyin.",
+  "auth/network-request-failed": "İnternet bağlantısı kurulamadı.",
+  "auth/popup-blocked": "Tarayıcı Google penceresini engelledi. Açılır pencereye izin verin.",
+  "auth/operation-not-allowed": "Bu giriş yöntemi henüz açılmamış. Google ile deneyin.",
+  "auth/unauthorized-domain": "Bu adresten giriş yapılamıyor.",
+  "auth/account-exists-with-different-credential": "Bu e-posta başka bir yöntemle kayıtlı.",
 };
 
-let _firebaseAuthListenerRegistered = false;
+function authErrorText(e) {
+  return AUTH_ERRORS[e && e.code] || "İşlem tamamlanamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.";
+}
 
-function initFirebaseAuth() {
-  if (typeof firebase === "undefined" || typeof firebase.auth !== "function") return;
-  if (_firebaseAuthListenerRegistered) return;
-  _firebaseAuthListenerRegistered = true;
-  firebase.auth().onAuthStateChanged(function (user) {
+/** Giriş artık ayrı pencere değil, Profil sayfasındaki bölüm */
+function showAuthModal(login = true) {
+  authMode = login ? "login" : "register";
+  switchMainTab("profile");
+  const el = document.getElementById("auth-email");
+  if (el) el.focus();
+}
+
+window.setAuthMode = function (mode) {
+  authMode = mode;
+  renderProfile();
+  const el = document.getElementById(mode === "register" ? "auth-name" : "auth-email");
+  if (el) el.focus();
+};
+
+function setAuthMessage(text, ok) {
+  const box = document.getElementById("auth-message");
+  if (!box) return;
+  box.textContent = text || "";
+  box.dataset.ok = ok ? "1" : "";
+}
+
+async function runAuth(work) {
+  if (authBusy) return;
+  authBusy = true;
+  setAuthMessage("Bağlanıyor…", true);
+  document.querySelectorAll("#auth-form button").forEach((b) => (b.disabled = true));
+  try {
+    await ensureCloud();
+    watchAuth();
+    justSignedIn = true;
+    await work();
+  } catch (e) {
+    if (e && (e.code === "auth/popup-closed-by-user" || e.code === "auth/cancelled-popup-request")) setAuthMessage("");
+    else {
+      console.warn("Giriş", e && e.code, e);
+      setAuthMessage(authErrorText(e));
+    }
+  } finally {
+    authBusy = false;
+    document.querySelectorAll("#auth-form button").forEach((b) => (b.disabled = false));
+  }
+}
+
+window.submitAuth = function (event) {
+  if (event) event.preventDefault();
+  const email = document.getElementById("auth-email").value.trim();
+  const password = document.getElementById("auth-password").value;
+  if (!email || !password) return setAuthMessage("E-posta ve şifre yazın.");
+  if (authMode === "register") {
+    const name = document.getElementById("auth-name").value.trim();
+    if (!name) return setAuthMessage("Adınızı yazın; öğretmeniniz sizi bu adla görür.");
+    if (password.length < 8) return setAuthMessage("Şifre en az 8 karakter olmalı.");
+    return runAuth(async () => {
+      pendingName = name;
+      const cred = await window.auth.createUserWithEmailAndPassword(email, password);
+      cred.user.sendEmailVerification().catch(() => {});
+    });
+  }
+  return runAuth(() => window.auth.signInWithEmailAndPassword(email, password));
+};
+
+window.signInWithGoogle = function () {
+  return runAuth(() => {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    return window.auth.signInWithPopup(provider);
+  });
+};
+
+window.resetPassword = function () {
+  const email = document.getElementById("auth-email").value.trim();
+  if (!email) return setAuthMessage("Önce e-posta adresinizi yazın.");
+  return runAuth(async () => {
+    try {
+      await window.auth.sendPasswordResetEmail(email);
+    } catch (e) {
+      // Bir adresin kayıtlı olup olmadığını dışarıya belli etme
+      if (!e || e.code !== "auth/user-not-found") throw e;
+    }
+    setAuthMessage("Bu adres kayıtlıysa şifre yenileme bağlantısı gönderildi.", true);
+  });
+};
+
+/** Üye kaydını okur; ilk girişte oluşturur */
+async function loadMember(user) {
+  const ref = window.db.collection("members").doc(user.uid);
+  let snap = await ref.get();
+  if (!snap.exists) {
+    const name = (pendingName || user.displayName || String(user.email || "").split("@")[0] || "Üye").slice(0, 80);
+    await ref.set({
+      name: name,
+      email: user.email || "",
+      role: "student",
+      classes: [],
+      emailNotify: true,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+    });
+    snap = await ref.get();
+  }
+  pendingName = "";
+  const m = snap.data() || {};
+  return {
+    uid: user.uid,
+    displayName: m.name || "Üye",
+    email: user.email || "",
+    emailVerified: !!user.emailVerified,
+    role: ["admin", "teacher"].includes(m.role) ? m.role : "student",
+    classes: Array.isArray(m.classes) ? m.classes : [],
+    emailNotify: m.emailNotify !== false,
+  };
+}
+
+function setSession(member) {
+  currentUser = member;
+  currentUsername = member ? member.uid : null;
+  try {
+    if (member) localStorage.setItem(SIGNED_IN_FLAG, "1");
+    else localStorage.removeItem(SIGNED_IN_FLAG);
+  } catch (e) { /* ignore */ }
+  if (typeof window.resetKursData === "function") window.resetKursData();
+  updateUserUI();
+  renderProfile();
+  const kurs = document.getElementById("section-kurs");
+  if (kurs && kurs.style.display === "block") window.renderKursPanel();
+}
+
+function watchAuth() {
+  if (authWatchStarted) return;
+  authWatchStarted = true;
+  window.auth.onAuthStateChanged(async (user) => {
     if (!user) {
-      if (typeof window.detachUserStateSync === "function") window.detachUserStateSync();
-      if (
-        typeof currentUser !== "undefined" &&
-        currentUser &&
-        currentUser.authProvider === "google"
-      ) {
-        currentUser = null;
-        currentUsername = null;
-        localStorage.removeItem("y_currentUser");
-        userDecks = { "Genel Kelimeler": [] };
-        userCustomDict = new Map();
-        if (typeof renderDecksAccordion === "function") renderDecksAccordion();
-        if (typeof updateUserUI === "function") updateUserUI();
-      }
+      if (currentUser || localStorage.getItem(SIGNED_IN_FLAG)) setSession(null);
       return;
     }
-    if (typeof window.syncAuthUserWithApp === "function") {
-      window.syncAuthUserWithApp().catch(function (err) {
-        console.error("syncAuthUserWithApp", err);
-      });
+    try {
+      const member = await loadMember(user);
+      if (!window.auth.currentUser || window.auth.currentUser.uid !== user.uid) return;
+      setSession(member);
+      if (justSignedIn) showToastMessage(`Hoş geldiniz, ${member.displayName}.`);
+      justSignedIn = false;
+    } catch (e) {
+      console.error("Üye kaydı okunamadı", e);
+      setAuthMessage("Giriş yapıldı ama üye kaydınız okunamadı. Sayfayı yenileyin.");
     }
   });
 }
 
-window.initFirebaseAuth = initFirebaseAuth;
+/** Daha önce giriş yapılmışsa oturumu sürdürür; yapılmamışsa Firebase'e hiç bağlanmaz */
+window.resumeSession = function () {
+  if (!localStorage.getItem(SIGNED_IN_FLAG)) return;
+  ensureCloud().then(watchAuth).catch((e) => console.warn("Oturum sürdürülemedi", e));
+};
 
-function logout() {
-  if (typeof window.detachUserStateSync === "function") window.detachUserStateSync();
-  if (typeof firebase !== "undefined" && typeof firebase.auth === "function") {
-    firebase.auth().signOut().catch(function () {});
-  }
-  currentUser = null;
-  currentUsername = null;
-  localStorage.removeItem("y_currentUser");
-  userDecks = { "Genel Kelimeler": [] };
-  userCustomDict = new Map();
-  renderDecksAccordion();
-  if (typeof renderSavedReadingWorks === "function") renderSavedReadingWorks();
-  updateUserUI();
-  showToastMessage("Çıkış yapıldı.");
-}
-
-function requireAuth(actionCost = 1) {
-  // Üyelik / kredi sistemi kapalı — herkes sınırsız kullanabilir
-  return true;
-}
-
-/** Eski pending / kredi kısıtlı hesapları otomatik aç */
-function ensureUnlimitedMembership(user) {
-  if (!user || typeof user !== "object") return false;
-  let changed = false;
-  if (user.status !== "approved") {
-    user.status = "approved";
-    changed = true;
-  }
-  if (!user.isPremium) {
-    user.isPremium = true;
-    changed = true;
-  }
-  if (typeof user.credits !== "number" || user.credits < 999999) {
-    user.credits = 999999;
-    changed = true;
-  }
-  return changed;
-}
-window.ensureUnlimitedMembership = ensureUnlimitedMembership;
-
-function updateUserAdmin(uname, key, val) {
-  if (!currentUser || currentUser.role !== "admin") {
-    showToastMessage("Bu işlem yalnız yöneticiler içindir.");
+window.logout = async function () {
+  try {
+    await ensureCloud();
+    await window.auth.signOut();
+  } catch (e) {
+    console.warn("Çıkış", e);
+    showToastMessage("Çıkış yapılamadı. Yeniden deneyin.");
     return;
   }
-  if (key === "isPremium") window.dbUsers[uname][key] = val === "true";
-  else window.dbUsers[uname][key] = val;
+  setSession(null);
+  showToastMessage("Çıkış yapıldı. Çalışmalarınız bu tarayıcıda duruyor.");
+};
 
-  saveDb();
-  showToastMessage("Kullanıcı yetkisi güncellendi.");
-}
-
-function deleteUserAdmin(uname) {
-  if (!currentUser || currentUser.role !== "admin") {
-    showToastMessage("Bu işlem yalnız yöneticiler içindir.");
-    return;
+window.saveMyProfile = async function (event) {
+  if (event) event.preventDefault();
+  if (!currentUser) return;
+  const name = document.getElementById("profile-name").value.trim().slice(0, 80);
+  const notify = document.getElementById("profile-notify").checked;
+  if (!name) return showToastMessage("Ad boş olamaz.");
+  try {
+    await window.db.collection("members").doc(currentUser.uid).update({ name: name, emailNotify: notify });
+    currentUser.displayName = name;
+    currentUser.emailNotify = notify;
+    updateUserUI();
+    showToastMessage("Profil kaydedildi.");
+  } catch (e) {
+    console.error("Profil kaydı", e);
+    showToastMessage("Profil kaydedilemedi.");
   }
-  if (
-    confirm(
-      `"${uname}" kullanıcısını ve tüm verilerini KALICI OLARAK silmek istediğinize emin misiniz?`,
-    )
-  ) {
-    if (typeof window.db !== "undefined" && window.db !== null) {
-      let userDelete = {};
-      userDelete[uname] = firebase.firestore.FieldValue.delete();
-      window.db.collection("global").doc("users").update(userDelete);
+};
 
-      let dataDelete = {};
-      dataDelete[uname] = firebase.firestore.FieldValue.delete();
-      window.db.collection("global").doc("userdata").update(dataDelete);
+/* --- Yönetici: üyeler --- */
+window.loadAdminMembers = async function () {
+  const tbody = document.getElementById("admin-user-list");
+  if (!tbody) return;
+  tbody.innerHTML = `<tr><td colspan="3">Yükleniyor…</td></tr>`;
+  try {
+    const snap = await window.db.collection("members").get();
+    const rows = snap.docs.map((d) => ({ uid: d.id, ...d.data() }))
+      .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "tr"));
+    const roles = { student: "Üye / öğrenci", teacher: "Öğretmen", admin: "Yönetici" };
+    tbody.innerHTML = rows.map((m) => `<tr>
+        <td><b>${escHtml(m.name || "Üye")}</b></td>
+        <td>${escHtml(m.email || "")}</td>
+        <td>${m.uid === currentUser.uid ? "Yönetici (siz)" : `<select class="action-select" aria-label="Rol" onchange="setMemberRole('${jsAttr(m.uid)}', this)">
+          ${Object.keys(roles).map((r) => `<option value="${r}" ${m.role === r ? "selected" : ""}>${roles[r]}</option>`).join("")}</select>`}</td>
+      </tr>`).join("") || `<tr><td colspan="3">Henüz üye yok.</td></tr>`;
+  } catch (e) {
+    console.error("Üye listesi", e);
+    tbody.innerHTML = `<tr><td colspan="3">Üye listesi okunamadı. Güncel güvenlik kurallarının yayınlandığını kontrol edin.</td></tr>`;
+  }
+};
+
+window.setMemberRole = async function (uid, select) {
+  try {
+    await window.db.collection("members").doc(uid).update({ role: select.value });
+    showToastMessage("Rol güncellendi.");
+  } catch (e) {
+    console.error("Rol", e);
+    showToastMessage("Rol değiştirilemedi.");
+    loadAdminMembers();
+  }
+};
+
+/** Eski düzenden kalan açık şifreleri siler, genel duyuruları yeni yerine taşır */
+window.cleanLegacyData = async function () {
+  if (!confirm("Eski sistemdeki tüm üye şifreleri veritabanından kalıcı olarak silinecek ve genel duyurular yeni düzene taşınacak. Bu işlem geri alınamaz. Devam edilsin mi?")) return;
+  const status = document.getElementById("legacy-status");
+  status.textContent = "Çalışıyor…";
+  try {
+    const col = window.db.collection("global");
+    const users = await col.doc("users").get();
+    let removed = 0;
+    if (users.exists) {
+      const patch = {};
+      Object.entries(users.data()).forEach(([k, u]) => {
+        if (u && typeof u === "object" && "password" in u) {
+          patch[k] = { password: firebase.firestore.FieldValue.delete() };
+          removed++;
+        }
+      });
+      if (removed) await col.doc("users").set(patch, { merge: true });
     }
-
-    delete window.dbUsers[uname];
-    if (window.dbUserData[uname]) delete window.dbUserData[uname];
-
-    saveDb();
-
-    if (typeof window.renderAdminUsersList === "function")
-      window.renderAdminUsersList();
-
-    showToastMessage(`🗑️ ${uname} başarıyla silindi.`);
+    const [oldAnn, newAnn] = await Promise.all([col.doc("announcements").get(), col.doc("site_announcements").get()]);
+    let moved = 0;
+    if (oldAnn.exists && !newAnn.exists) {
+      const list = (oldAnn.data().list || []).filter((a) => a && !a.forUsername);
+      moved = list.length;
+      await publishContent("site_announcements", { list });
+      list.forEach((a) => dbAnnouncements.push(a));
+    }
+    status.textContent = `Bitti: ${removed} eski şifre silindi, ${moved} duyuru taşındı.`;
+  } catch (e) {
+    console.error("Eski veri temizliği", e);
+    status.textContent = "Tamamlanamadı. Yetkinizi ve bağlantınızı kontrol edin.";
   }
-}
+};

@@ -22,9 +22,6 @@
 
   <title>Yunanca Okulu</title>
 
-  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
   <script src="https://www.youtube.com/iframe_api"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
@@ -32,10 +29,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
-  <link rel="stylesheet" href="css/reset.css?v=20261222b">
-  <link rel="stylesheet" href="css/layout.css?v=20261222b">
-  <link rel="stylesheet" href="css/components.css?v=20261222b">
-  <link rel="stylesheet" href="css/pages.css?v=20261222b">
+  <link rel="stylesheet" href="css/reset.css?v=20261222c">
+  <link rel="stylesheet" href="css/layout.css?v=20261222c">
+  <link rel="stylesheet" href="css/components.css?v=20261222c">
+  <link rel="stylesheet" href="css/pages.css?v=20261222c">
 </head>
 
 <body>
@@ -67,6 +64,7 @@
     <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="i-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v12l-6 6H5zM13 21v-6h6"/></symbol>
     <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7"/></symbol>
+    <symbol id="i-path" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></symbol>
     <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h10a6 6 0 0 1 0 12h-3M8 5 4 9l4 4"/></symbol>
     <symbol id="i-redo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 9H10a6 6 0 0 0 0 12h3M16 5l4 4-4 4"/></symbol>
@@ -80,12 +78,13 @@
 
   <nav class="main-tabs" id="main-tabs-nav" aria-label="Ana menü">
     <div class="nav-brand">
-      <button type="button" class="brand" onclick="switchMainTab('read')">Yunanca Okulu</button>
+      <button type="button" class="brand" onclick="switchMainTab('learn')">Yunanca Okulu</button>
       <button type="button" class="icon-btn mobile-nav-close" onclick="closeMobileNav()" aria-label="Menüyü kapat"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg></button>
     </div>
     <div class="nav-group" role="group" aria-labelledby="nav-g1">
       <p id="nav-g1">Öğren</p>
-        <button class="main-tab-btn active" id="mtab-read" type="button" onclick="switchMainTab('read')"><svg class="ic" aria-hidden="true"><use href="#i-book"></use></svg><span>Okuma Paneli</span></button>
+        <button class="main-tab-btn active" id="mtab-learn" type="button" onclick="switchMainTab('learn')"><svg class="ic" aria-hidden="true"><use href="#i-path"></use></svg><span>Dersler</span></button>
+        <button class="main-tab-btn" id="mtab-read" type="button" onclick="switchMainTab('read')"><svg class="ic" aria-hidden="true"><use href="#i-book"></use></svg><span>Okuma Paneli</span></button>
         <button class="main-tab-btn" id="mtab-lessons" type="button" onclick="switchMainTab('lessons')"><svg class="ic" aria-hidden="true"><use href="#i-list"></use></svg><span>Konu Anlatımı</span></button>
         <button class="main-tab-btn" id="mtab-dict" type="button" onclick="switchMainTab('dict')"><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg><span>Sözlük</span></button>
         <button class="main-tab-btn" id="mtab-video" type="button" onclick="switchMainTab('video')"><svg class="ic" aria-hidden="true"><use href="#i-play"></use></svg><span>Video Arşivi</span></button>
@@ -100,8 +99,9 @@
         <button class="main-tab-btn" id="mtab-chat" type="button" onclick="switchMainTab('chat')"><svg class="ic" aria-hidden="true"><use href="#i-chat"></use></svg><span>AI Sohbet</span></button>
     </div>
     <div class="nav-group" role="group" aria-labelledby="nav-g3">
-      <p id="nav-g3">Sınıf</p>
+      <p id="nav-g3">Hesap</p>
         <button class="main-tab-btn" id="mtab-kurs" type="button" onclick="switchMainTab('kurs')"><svg class="ic" aria-hidden="true"><use href="#i-cap"></use></svg><span>Kurs</span></button>
+        <button class="main-tab-btn" id="mtab-profile" type="button" onclick="switchMainTab('profile')"><svg class="ic" aria-hidden="true"><use href="#i-user"></use></svg><span>Profil</span></button>
     </div>
     <button id="pwa-install-btn" class="secondary-btn" style="display: none;" type="button">Uygulamayı yükle</button>
   </nav>
@@ -121,30 +121,6 @@
 
     <main id="main-content">
 
-    <div class="modal-overlay" id="auth-modal">
-      <div class="modal-box">
-        <button class="modal-close" onclick="closeAuthModal()">✕</button>
-        <h2 class="modal-title" id="auth-title">Giriş Yap</h2>
-        <p style="color:var(--text-dim); text-align:center; margin-top:-10px; margin-bottom:20px; font-size:0.9rem;">
-          İlerlemeyi kaydetmek için giriş yapabilirsiniz. Tüm özellikler herkese açık.</p>
-        <input type="text" id="auth-username" class="auth-input" placeholder="Kullanıcı Adı">
-        <div id="auth-register-extra" style="display:none;">
-          <input type="text" id="auth-fullname" class="auth-input" placeholder="Ad Soyad (görünen ad)">
-          <input type="email" id="auth-email" class="auth-input" placeholder="E-posta (bildirimler için)">
-        </div>
-        <input type="password" id="auth-password" class="auth-input" placeholder="Şifre"
-          onkeydown="if(event.key==='Enter') submitAuth()">
-        <button type="button" class="main-btn" style="width:100%; padding:12px; font-size:1rem; margin-bottom:10px; background:var(--surface-alt); border:1px solid var(--border); color:var(--text); display:flex; align-items:center; justify-content:center; gap:10px;"
-          onclick="signInWithGoogle()" title="Google hesabı ile giriş veya kayıt">
-          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.611 20.083H42V20H24v8h11.303C33.72 32.657 29.223 36 24 36c-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z"/><path fill="#FF3D00" d="m6.306 14.691 6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 16.318 4 9.656 8.337 6.306 14.691z"/><path fill="#4CAF50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238C29.211 35.091 26.715 36 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44z"/><path fill="#1976D2" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20c11.045 0 20-8.955 20-20 0-1.341-.138-2.65-.389-3.917z"/></svg>
-          Google ile devam et
-        </button>
-        <button class="main-btn" style="width:100%; padding:15px; font-size:1.1rem;" id="auth-submit-btn"
-          onclick="submitAuth()">Giriş Yap</button>
-        <div class="auth-switch" id="auth-switch-text" onclick="toggleAuthMode()">Hesabın yok mu? <b>Kayıt Ol</b></div>
-      </div>
-    </div>
-
     <div class="modal-overlay" id="admin-modal">
       <div class="modal-box" style="max-width: 700px; max-height: 90vh; overflow-y: auto;">
         <button class="modal-close" onclick="closeAdminModal()">✕</button>
@@ -154,10 +130,9 @@
           style="margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid var(--border);">
           <button type="button" class="sub-tab-btn admin-only-tab active" onclick="switchAdminTab('announcements', this)">📢 Duyurular</button>
           <button type="button" class="sub-tab-btn" onclick="switchAdminTab('practices', this)">💪 Alıştırmalar</button>
-          <button type="button" class="sub-tab-btn admin-only-tab" onclick="switchAdminTab('users', this)">👥 Kullanıcılar</button>
-          <button type="button" class="sub-tab-btn admin-only-tab" onclick="switchAdminTab('traffic', this); renderAdminTrafficStats();">📈 Trafik</button>
-          <button class="sub-tab-btn" onclick="switchAdminTab('yds', this); populateAdminYdsExams();">📝 YDS Çözümleri</button>
-          <button class="sub-tab-btn" onclick="switchAdminTab('lessons_mgmt', this); populateAdminLessons();">📖 Konu Yönetimi</button>
+          <button type="button" class="sub-tab-btn admin-only-tab" onclick="switchAdminTab('users', this); loadAdminMembers()">👥 Kullanıcılar</button>
+          <button class="sub-tab-btn admin-only-tab" onclick="switchAdminTab('yds', this); populateAdminYdsExams();">📝 YDS Çözümleri</button>
+          <button class="sub-tab-btn admin-only-tab" onclick="switchAdminTab('lessons_mgmt', this); populateAdminLessons();">📖 Konu Yönetimi</button>
 
 
         </div>
@@ -274,27 +249,22 @@
             <table class="admin-table">
               <thead>
                 <tr>
-                  <th>Kullanıcı</th>
-                  <th>Durum</th>
-                  <th>Kredi</th>
-                  <th>İşlem</th>
+                  <th>Ad</th>
+                  <th>E-posta</th>
+                  <th>Rol</th>
                 </tr>
               </thead>
               <tbody id="admin-user-list"></tbody>
             </table>
           </div>
-        </div>
-        <div class="admin-panel" id="admin-panel-traffic" style="display: none; animation: fadeIn 0.3s ease;">
-          <div style="background:var(--surface-alt); padding:15px; border-radius:10px; border:1px solid var(--border);">
-            <h3 style="color:var(--accent2); margin-bottom:14px; font-size:1.1rem;">📈 Site Trafik Özeti</h3>
-            <div id="admin-traffic-summary" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin-bottom:14px;"></div>
-            <div style="margin-top:4px;">
-              <h4 style="color:var(--text); margin:0 0 10px 0; font-size:0.98rem;">Son 7 gün</h4>
-              <div id="admin-traffic-last7" style="display:flex; flex-direction:column; gap:8px;"></div>
-            </div>
+          <div class="kurs-card" style="margin-top:16px;">
+            <h3 class="section-title">Eski kayıtlar</h3>
+            <p class="note">Eski sistem üye şifrelerini açık metin olarak saklıyordu. Bu düğme o şifreleri siler ve genel duyuruları yeni düzene taşır.</p>
+            <button type="button" class="secondary-btn" onclick="cleanLegacyData()">Eski şifreleri sil</button>
+            <p id="legacy-status" class="note" role="status"></p>
           </div>
         </div>
-<div class="admin-panel" id="admin-panel-yds" style="display: none; animation: fadeIn 0.3s ease;">
+        <div class="admin-panel" id="admin-panel-yds" style="display: none; animation: fadeIn 0.3s ease;">
   <div style="background:var(--surface-alt); padding:15px; border-radius:10px; border:1px solid var(--accent2);">
     <h3 style="color:var(--accent2); margin-bottom:15px; font-size:1.1rem;">📝 YDS Soru Çözümü / Konu Anlatımı Ekle</h3>
 
@@ -335,75 +305,31 @@
       </div>
     </div>
 
-    <div class="modal-overlay" id="premium-modal">
-      <div class="modal-box" style="text-align:center; border-color:var(--accent2);">
-        <button class="modal-close" onclick="document.getElementById('premium-modal').style.display='none'">✕</button>
-        <h2 style="font-size:3rem; margin-bottom:10px;">👑</h2>
-        <h2 class="modal-title" style="color:var(--accent2); margin-bottom:10px;">Krediniz Bitti!</h2>
-        <p style="color:var(--text); margin-bottom:25px;">Uygulamayı sınırsız kullanmaya devam etmek için yöneticinizle
-          (Admin) iletişime geçin ve hesabınızı Premium'a yükseltin.</p>
-        <button class="main-btn"
-          style="width:100%; padding:15px; background:linear-gradient(45deg, #e8c96d, #d4af37); color:#000;"
-          onclick="document.getElementById('premium-modal').style.display='none'">Anladım</button>
+
+    <div id="section-learn"><div id="learn-app"></div></div>
+
+    <div id="section-profile" style="display:none;">
+      <div class="video-setup-box"><h2 class="page-title">Profil</h2>
+        <p>Çalışmak için hesap gerekmez. Desteleriniz ve ilerlemeniz bu tarayıcıda durur.</p></div>
+      <div class="profile-grid">
+        <section class="kurs-card" id="profile-account"></section>
+        <section class="kurs-card">
+          <h3 class="section-title">Çalışmalarım</h3>
+          <dl class="word-levels" id="profile-stats"></dl>
+          <div class="learn-hero-actions"><button type="button" class="secondary-btn" onclick="openExamHistoryModal()">Sınav geçmişi</button></div>
+          <h3 class="section-title" style="margin-top:24px;">Yedek</h3>
+          <p class="note">Tarayıcı verilerini silerseniz çalışmalarınız da gider. Yedek dosyasıyla başka cihaza taşıyabilirsiniz.</p>
+          <div class="learn-hero-actions">
+            <button type="button" class="secondary-btn" onclick="downloadBackup()">Yedek indir</button>
+            <button type="button" class="secondary-btn" onclick="document.getElementById('backup-file').click()">Yedek yükle</button>
+            <input type="file" id="backup-file" accept=".json,application/json" hidden onchange="restoreBackup(this)">
+            <button type="button" class="secondary-btn kurs-danger" onclick="eraseStudyData()">Çalışmalarımı sil</button>
+          </div>
+        </section>
       </div>
     </div>
 
-    <div class="modal-overlay" id="profile-modal">
-      <div class="modal-box" style="max-width: 500px; max-height: 88vh; overflow-y: auto;">
-        <button class="modal-close" onclick="document.getElementById('profile-modal').style.display='none'">✕</button>
-        <h2 class="modal-title" style="color:var(--accent); margin-bottom:10px;">👤 Profilim</h2>
-        <div style="text-align: center; margin-bottom: 20px;">
-          <h3 id="profile-username" style="font-size: 1.8rem; color: var(--text); letter-spacing: 1px;">Kullanıcı</h3>
-          <div id="profile-role-badge" style="margin-top: 8px;"></div>
-        </div>
-        <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
-          <div
-            style="flex:1; background:var(--surface-alt); padding:15px; border-radius:8px; text-align:center; border:1px solid var(--border);">
-            <div style="font-size:1.8rem; color:var(--accent2); font-weight:bold;" id="profile-total-words">0</div>
-            <div style="color:var(--text-dim); font-size:0.85rem;">Kayıtlı Kelime</div>
-          </div>
-          <div
-            style="flex:1; background:var(--surface-alt); padding:15px; border-radius:8px; text-align:center; border:1px solid var(--border);">
-            <div style="font-size:1.8rem; color:var(--success); font-weight:bold;" id="profile-total-exams">0</div>
-            <div style="color:var(--text-dim); font-size:0.85rem;">Çözülen Sınav</div>
-          </div>
-          <div
-            style="flex:1; background:var(--surface-alt); padding:15px; border-radius:8px; text-align:center; border:1px solid var(--border);">
-            <div style="font-size:1.8rem; color:var(--tts-color); font-weight:bold;" id="profile-avg-score">%0</div>
-            <div style="color:var(--text-dim); font-size:0.85rem;">Başarı Oranı</div>
-          </div>
-        </div>
-        <div
-          style="background: rgba(79, 142, 247, 0.05); border: 1px solid rgba(79, 142, 247, 0.2); padding: 15px; border-radius: 8px; margin-bottom: 16px;">
-          <h4 style="color:var(--accent); margin-bottom: 5px;">💳 Üyelik Durumu</h4>
-          <p id="profile-status-text" style="color:var(--text); font-size: 1rem;"></p>
-        </div>
-        <div style="background:var(--surface-alt); border:1px solid var(--border); padding:15px; border-radius:8px; margin-bottom:20px;">
-          <h4 style="color:var(--accent2); margin-bottom:10px; font-size:1rem;">📧 Bildirim e-postası</h4>
-          <p style="color:var(--text-dim); font-size:0.88rem; margin-bottom:10px;">
-            Kullanıcı adı ile kayıtlıysanız ödev ve mesaj bildirimleri için geçerli bir e-posta girin (Google ile girişte e-postanız zaten kayıtlıdır).
-          </p>
-          <label style="color:var(--text-dim); font-size:0.85rem;">İletişim e-postası</label>
-          <input type="email" id="profile-contact-email" class="auth-input" style="padding:12px; margin-bottom:10px;"
-            placeholder="ornek@posta.com">
-          <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-size:0.9rem; color:var(--text);">
-            <input type="checkbox" id="profile-email-notify" checked>
-            Ödev ve mesajlar için e-posta bildirimi al
-          </label>
-          <button type="button" class="secondary-btn" style="margin-top:12px; padding:10px 16px;" onclick="saveProfileContact()">Kaydet</button>
-        </div>
-        <div style="display: flex; gap: 10px; flex-wrap:wrap;"><button class="main-btn"
-            style="flex: 2; min-width:150px; background:var(--tts-color);"
-            onclick="document.getElementById('profile-modal').style.display='none'; openExamHistoryModal();">📊 Sınav
-            Geçmişi</button><button class="secondary-btn"
-            style="flex: 1; border: 1px solid var(--error); color: var(--error); background: transparent;"
-            onclick="document.getElementById('profile-modal').style.display='none'; logout();">🚪 Çıkış Yap</button>
-        </div>
-      </div>
-    </div>
-
-
-    <div id="section-read" style="display: block; animation: fadeIn 0.4s ease;">
+    <div id="section-read" style="display:none;">
 
       <div class="today-strip" id="today-strip" hidden></div>
 
@@ -925,168 +851,85 @@
        ============================================================ -->
   <div id="section-kurs" style="display:none; animation: fadeIn 0.4s ease;">
 
-    <!-- Giriş yapılmamış -->
-    <div id="kurs-login-prompt" style="display:none; text-align:center; padding:60px 20px;">
-            <h3 style="color:var(--accent); margin-bottom:10px;">Kurs Paneline Erişim</h3>
-      <p style="color:var(--text-dim); margin-bottom:25px;">Bu bölümü kullanmak için giriş yapmanız gerekiyor.</p>
-      <button class="main-btn" style="padding:14px 35px;" onclick="showAuthModal()">Giriş Yap</button>
+    <div class="video-setup-box section-head">
+      <div><h2 class="page-title">Kurs</h2><p>Sınıfınızın ödevleri ve yazışmaları.</p></div>
+      <button type="button" class="secondary-btn" onclick="refreshKurs()">Yenile</button>
     </div>
-
-    <!-- ÖĞRETMEN GÖRÜNÜMÜ -->
-    <div id="kurs-teacher-view" style="display:none;">
-      <div class="video-setup-box">
-        <h2 class="page-title">Öğretmen Paneli</h2>
-        <p style="color:var(--text-dim); margin-bottom:0;">Sınıflarınızı yönetin, ödev atayın ve öğrenci ilerlemesini takip edin.</p>
-        <p style="color:var(--text-dim); margin-top:10px; font-size:0.9rem;">Sınıfa yalnızca yöneticinin <strong>«Öğrenci»</strong> rolü verdiği üyeler eklenebilir; diğer üyeler bu listede görünmez.</p>
-      </div>
-
-      <div class="input-tabs" id="kurs-teacher-tabs" style="margin-bottom:20px;">
-        <button class="sub-tab-btn active" onclick="switchKursTab('classes', this)">🏫 Sınıflarım</button>
-        <button class="sub-tab-btn" onclick="switchKursTab('assign', this)">📋 Ödev Ver</button>
-        <button class="sub-tab-btn" onclick="switchKursTab('reports', this)">📊 Raporlar</button>
-        <button class="sub-tab-btn" onclick="switchKursTab('messages', this)">💬 Mesajlar</button>
-        <button class="sub-tab-btn" onclick="switchKursTab('teacher-mats', this)">📁 Özel içeriklerim</button>
-      </div>
-
-      <!-- Sınıflarım -->
-      <div id="kurs-panel-classes">
-        <div style="display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap;">
-          <input type="text" id="new-class-name" class="auth-input"
-            style="flex:1; margin-bottom:0; padding:13px; min-width:200px;"
-            placeholder="Yeni sınıf adı (örn: 2025 Yaz B1 Sınıfı)"
-            onkeydown="if(event.key==='Enter') createClass()">
-          <button class="main-btn" style="padding:13px 25px; flex-shrink:0;" onclick="createClass()">
-            + Sınıf Oluştur
-          </button>
-        </div>
-        <div id="kurs-classes-list"></div>
-      </div>
-
-      <!-- Ödev Ver -->
-      <div id="kurs-panel-assign" style="display:none;">
-        <div style="background:var(--surface-alt); border:1px solid var(--accent); border-radius:12px; padding:25px; max-width:700px;">
-          <h3 style="color:var(--accent); margin-bottom:20px; font-size:1.2rem;">📋 Yeni Ödev Ata</h3>
-
-          <label style="color:var(--text-dim); font-size:0.9rem; display:block; margin-bottom:8px;">Kime atanacak?</label>
-          <div style="display:flex; flex-wrap:wrap; gap:16px; margin-bottom:14px; align-items:center;">
-            <label style="cursor:pointer; display:flex; align-items:center; gap:8px;">
-              <input type="radio" name="assign-target-mode" value="class" checked onchange="onAssignTargetModeChange()">
-              <span>Tüm sınıfa (toplu)</span>
-            </label>
-            <label style="cursor:pointer; display:flex; align-items:center; gap:8px;">
-              <input type="radio" name="assign-target-mode" value="pick" onchange="onAssignTargetModeChange()">
-              <span>Öğrencileri seçerek</span>
-            </label>
-          </div>
-          <div id="assign-block-class">
-            <label style="color:var(--text-dim); font-size:0.9rem; display:block; margin-bottom:5px;">Sınıf</label>
-            <select id="assign-class-select" class="auth-input" style="padding:12px; margin-bottom:15px;"></select>
-            <div id="assign-class-subset-wrap" style="display:none; margin-bottom:15px;">
-              <label style="color:var(--text-dim); font-size:0.9rem; display:block; margin-bottom:8px;">
-                İsteğe bağlı: Aynı anda yalnız seçtiklerinize atayın (ör. iki kişi). Hiç işaretlemezseniz tüm sınıfa gider.
-              </label>
-              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
-                <button type="button" class="secondary-btn" style="padding:6px 12px; font-size:0.85rem;" onclick="assignClassSubsetPickAll()">Bu sınıftakilerin tümünü seç</button>
-                <button type="button" class="secondary-btn" style="padding:6px 12px; font-size:0.85rem;" onclick="assignClassSubsetPickNone()">Seçimi temizle</button>
-              </div>
-              <div id="assign-class-student-subset" style="max-height:200px; overflow-y:auto; border:1px solid var(--border); border-radius:8px; padding:10px; background:var(--surface);"></div>
-            </div>
-          </div>
-          <div id="assign-block-students" style="display:none; margin-bottom:15px;">
-            <label style="color:var(--text-dim); font-size:0.9rem; display:block; margin-bottom:8px;">Öğrenciler (birden fazla işaretleyin)</label>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
-              <button type="button" class="secondary-btn" style="padding:6px 12px; font-size:0.85rem;" onclick="assignStudentPickAll()">Tümünü seç</button>
-              <button type="button" class="secondary-btn" style="padding:6px 12px; font-size:0.85rem;" onclick="assignStudentPickNone()">Seçimi temizle</button>
-            </div>
-            <div id="assign-student-checkboxes" style="max-height:240px; overflow-y:auto; border:1px solid var(--border); border-radius:8px; padding:10px; background:var(--surface);"></div>
-          </div>
-
-          <label style="color:var(--text-dim); font-size:0.9rem; display:block; margin-bottom:5px;">Ödev Türü</label>
-          <select id="assign-type-select" class="auth-input" style="padding:12px; margin-bottom:15px;" onchange="onAssignTypeChange()">
-            <option value="practice">💪 Alıştırma</option>
-            <option value="exam">📝 Sınav Soruları</option>
-          </select>
-
-          <label style="color:var(--text-dim); font-size:0.9rem; display:block; margin-bottom:5px;">İçerik Seçin</label>
-          <select id="assign-content-select" class="auth-input" style="padding:12px; margin-bottom:15px;"></select>
-
-          <div id="assign-exam-cat-group" style="display:none;">
-            <label style="color:var(--text-dim); font-size:0.9rem; display:block; margin-bottom:5px;">Sınav Kategorisi (Bölüm)</label>
-            <select id="assign-exam-cat-select" class="auth-input" style="padding:12px; margin-bottom:15px;"></select>
-          </div>
-
-          <label style="color:var(--text-dim); font-size:0.9rem; display:block; margin-bottom:5px;">
-            Son Teslim Tarihi <span style="color:var(--text-dim);">(boş bırakırsanız süresiz)</span>
-          </label>
-          <input type="date" id="assign-due-date" class="auth-input" style="padding:12px; margin-bottom:12px;">
-
-          <label style="color:var(--text-dim); font-size:0.9rem; display:block; margin-bottom:5px;">
-            Öğrencilere kısa not (isteğe bağlı, e-posta ile de iletilir)
-          </label>
-          <textarea id="assign-teacher-message" class="auth-input" rows="3" style="padding:12px; margin-bottom:20px; resize:vertical;"
-            placeholder="Örn: Bu metni iki kez okuyun ve kelime listesini ezberleyin."></textarea>
-
-          <button class="main-btn" style="width:100%; padding:15px; font-size:1.1rem;" onclick="submitAssignment()">
-            📤 Ödevi Ata
-          </button>
-        </div>
-      </div>
-
-      <!-- Raporlar -->
-      <div id="kurs-panel-reports" style="display:none;">
-        <div id="kurs-reports-container"></div>
-      </div>
-
-      <!-- Özel alıştırmalar (yalnız öğretmen) -->
-      <div id="kurs-panel-teacher-mats" style="display:none;">
-        <div style="max-width:720px;">
-          <p style="color:var(--text-dim); margin-bottom:12px; font-size:0.95rem;">
-            Açılan pencerede yönetici paneliyle <strong>aynı alıştırma editörü</strong> vardır: Duyurular, Alıştırmalar, Kullanıcılar, YDS, Konu yönetimi sekmeleri. Alıştırma kaydında <strong>Özel / Genel</strong> seçebilirsiniz. Özel içerikler «Ödev Ver» listesinde de görünür.
-          </p>
-          <button type="button" class="main-btn" style="padding:12px 18px; margin-bottom:16px;" onclick="typeof openKursContentStudio==='function'&&openKursContentStudio()">📁 İçerik stüdyosunu tekrar aç</button>
-          <h4 style="color:var(--accent); margin-bottom:8px; font-size:1rem;">Kayıtlı özel alıştırmalarınız</h4>
-          <div id="kurs-teacher-mats-list" style="margin-bottom:20px;"></div>
-        </div>
-      </div>
-
-      <!-- Mesajlar (öğretmen) -->
-      <div id="kurs-panel-messages" style="display:none;">
-        <p id="kurs-msg-teacher-hint" style="display:none; color:var(--text-dim); margin-bottom:12px;"></p>
-        <div style="max-width:720px;">
-          <label style="color:var(--text-dim); font-size:0.9rem; display:block; margin-bottom:6px;">Öğrenci</label>
-          <select id="kurs-msg-student-select" class="auth-input" style="padding:12px; margin-bottom:12px;"
-            onchange="renderTeacherMessageThread()"></select>
-          <div id="kurs-msg-thread" style="min-height:220px; max-height:360px; overflow:auto; padding:14px; margin-bottom:12px;
-            border:1px solid var(--border); border-radius:12px; background:var(--surface);"></div>
-          <textarea id="kurs-msg-input-teacher" class="auth-input" rows="3" style="padding:12px; margin-bottom:10px; resize:vertical;"
-            placeholder="Mesajınız..."></textarea>
-          <button type="button" class="main-btn" style="padding:12px 22px;" onclick="sendKursMessageFromTeacher()">Gönder</button>
-        </div>
-      </div>
+    <p id="kurs-status" class="note" role="status"></p>
+    <div id="kurs-login-prompt" class="empty-state" hidden>
+      <h3 class="section-title">Sınıf için giriş yapın</h3>
+      <p>Ödev almak ve öğretmeninizle yazışmak için hesap gerekir. Dersler, testler ve metinler girişsiz açıktır.</p>
+      <button type="button" class="main-btn" onclick="showAuthModal(true)">Giriş yap</button>
     </div>
-
-    <!-- ÖĞRENCİ GÖRÜNÜMÜ -->
-    <div id="kurs-student-view" style="display:none;">
-      <div class="video-setup-box">
-        <h2 class="page-title">Ödevlerim</h2>
-        <p style="color:var(--text-dim); margin-bottom:0;">Öğretmeninizin atadığı ödevleri tamamlayın.</p>
-      </div>
-      <div id="kurs-student-messages-panel" style="margin-top:16px;">
-        <div class="video-setup-box">
-          <h4 style="color:var(--accent); margin-bottom:8px;">💬 Öğretmeninizle mesaj</h4>
-          <p style="color:var(--text-dim); font-size:0.9rem; margin-bottom:12px;">Sınıfınızdaki veya size ödev veren öğretmenlere yazın; bildirim e-postası için profilinizde e-posta tanımlı olmalıdır.</p>
-          <label style="color:var(--text-dim); font-size:0.85rem;">Öğretmen</label>
-          <select id="kurs-msg-teacher-select-student" class="auth-input" style="padding:12px; margin-bottom:12px;"
-            onchange="renderStudentMessageThread()"></select>
-          <div id="kurs-msg-thread-student" style="min-height:180px; max-height:320px; overflow:auto; padding:14px; margin-bottom:12px;
-            border:1px solid var(--border); border-radius:12px; background:var(--surface);"></div>
-          <textarea id="kurs-msg-input-student" class="auth-input" rows="3" style="padding:12px; margin-bottom:10px; resize:vertical;"
-            placeholder="Mesajınız..."></textarea>
-          <button type="button" class="main-btn" style="padding:12px 22px;" onclick="sendKursMessageFromStudent()">Gönder</button>
+    <div id="kurs-body" hidden>
+    <div id="kurs-overview">
+      <div id="kurs-teacher-view" hidden>
+        <div class="input-tabs" id="kurs-teacher-tabs">
+          <button type="button" class="sub-tab-btn active" onclick="switchKursTab('classes', this)">Sınıflarım</button>
+          <button type="button" class="sub-tab-btn" onclick="switchKursTab('assign', this)">Ödev ver</button>
+          <button type="button" class="sub-tab-btn" onclick="switchKursTab('reports', this)">Teslimler</button>
+          <button type="button" class="sub-tab-btn" onclick="switchKursTab('messages', this)">Mesajlar</button>
+          <button type="button" class="sub-tab-btn" onclick="switchKursTab('teacher-mats', this)">Alıştırmalarım</button>
+        </div>
+        <div id="kurs-panel-classes">
+          <form class="kurs-inline" onsubmit="event.preventDefault(); createClass()">
+            <input type="text" id="new-class-name" class="auth-input" maxlength="80" aria-label="Yeni sınıf adı" placeholder="Yeni sınıf adı, örn. B1 Yaz">
+            <button type="submit" class="main-btn">Sınıf oluştur</button>
+          </form>
+          <div id="kurs-classes-list"></div>
+        </div>
+        <form id="kurs-panel-assign" class="kurs-form" style="display:none;" onsubmit="submitAssignment(event)">
+          <label for="assign-class-select">Sınıf</label>
+          <select id="assign-class-select" class="auth-input" onchange="renderAssignStudents()"></select>
+          <fieldset id="assign-students"></fieldset>
+          <label for="assign-type-select">Ödev türü</label>
+          <select id="assign-type-select" class="auth-input" onchange="onAssignTypeChange()"><option value="practice">Alıştırma</option><option value="exam">Sınav soruları</option></select>
+          <label for="assign-content-select">İçerik</label>
+          <select id="assign-content-select" class="auth-input" onchange="renderExamCategoryOptions()"></select>
+          <div id="assign-exam-cat-group" hidden>
+            <label for="assign-exam-cat-select">Sınav bölümü</label>
+            <select id="assign-exam-cat-select" class="auth-input"></select>
+          </div>
+          <label for="assign-due-date">Son teslim günü (isteğe bağlı)</label>
+          <input type="date" id="assign-due-date" class="auth-input">
+          <label for="assign-teacher-message">Öğrencilere not (isteğe bağlı)</label>
+          <textarea id="assign-teacher-message" class="auth-input" rows="3" maxlength="2000"></textarea>
+          <button type="submit" class="main-btn" id="assign-submit">Ödevi ver</button>
+        </form>
+        <div id="kurs-panel-reports" style="display:none;"><div id="kurs-reports-container"></div></div>
+        <div id="kurs-panel-messages" class="kurs-form" style="display:none;">
+          <label for="kurs-msg-student-select">Öğrenci</label>
+          <select id="kurs-msg-student-select" class="auth-input" onchange="openTeacherThread()"></select>
+          <div id="kurs-msg-thread" class="kurs-thread"></div>
+          <textarea id="kurs-msg-input-teacher" class="auth-input" rows="3" maxlength="4000" aria-label="Mesajınız" placeholder="Mesajınız"></textarea>
+          <button type="button" class="main-btn" onclick="sendKursMessageFromTeacher()">Gönder</button>
+        </div>
+        <div id="kurs-panel-teacher-mats" style="display:none;">
+          <p class="note">Özel alıştırmalar bu tarayıcıda durur ve ödev verirken listede çıkar. Genel olanları herkes görür.</p>
+          <div class="learn-hero-actions" style="margin:12px 0;"><button type="button" class="main-btn" onclick="openKursContentStudio()">Alıştırma ekle veya düzenle</button></div>
+          <div id="kurs-teacher-mats-list"></div>
         </div>
       </div>
-      <div id="kurs-student-assignments" style="margin-top:10px;"></div>
-      <div id="kurs-task-workspace" style="display:none; margin-top:10px;"></div>
+      <section id="kurs-student-view">
+        <h2 class="section-title" id="kurs-student-title">Ödevlerim</h2>
+        <form class="kurs-inline" onsubmit="joinClass(event)">
+          <input type="text" id="kurs-join-code" class="auth-input" maxlength="12" autocapitalize="characters" autocomplete="off" aria-label="Sınıf kodu" placeholder="Öğretmenin verdiği kod">
+          <button type="submit" class="secondary-btn">Sınıfa katıl</button>
+        </form>
+        <ul class="kurs-members" id="kurs-joined"></ul>
+        <div id="kurs-student-assignments"></div>
+        <details class="kurs-card" id="kurs-student-messages" ontoggle="toggleStudentThread(this.open)" hidden>
+          <summary><b>Öğretmenimle yazış</b></summary>
+          <div class="kurs-form">
+            <select id="kurs-msg-class-select" class="auth-input" aria-label="Öğretmen" onchange="openStudentThread()"></select>
+            <div id="kurs-msg-thread-student" class="kurs-thread"></div>
+            <textarea id="kurs-msg-input-student" class="auth-input" rows="3" maxlength="4000" aria-label="Mesajınız" placeholder="Mesajınız"></textarea>
+            <button type="button" class="main-btn" onclick="sendKursMessageFromStudent()">Gönder</button>
+          </div>
+        </details>
+      </section>
+    </div>
+    <div id="kurs-task-workspace" hidden></div>
     </div>
 
     <!-- Kurs: cevap detayı -->
@@ -1116,16 +959,6 @@
     </div>
 
     <!-- Öğrenci Ekle Modal -->
-    <div class="modal-overlay" id="kurs-add-student-modal" style="display:none;">
-      <div class="modal-box" style="max-width:420px;">
-        <button class="modal-close" onclick="closeAddStudentModal()">✕</button>
-        <h2 class="modal-title">👤 Sınıfa Öğrenci Ekle</h2>
-        <input type="hidden" id="kurs-add-student-classid">
-        <label style="color:var(--text-dim); font-size:0.9rem; display:block; margin-bottom:6px;">Kullanıcı Seçin:</label>
-        <select id="kurs-student-select" class="auth-input" style="padding:12px; margin-bottom:20px;"></select>
-        <button class="main-btn" style="width:100%; padding:13px;" onclick="addStudentToClass()">Ekle</button>
-      </div>
-    </div>
   </div>
 
   <div class="app-utility-bar">
@@ -1135,7 +968,6 @@
       <span class="tts-speed-label" id="tts-speed-label">0.85x</span>
       <span id="tts-status" role="status"><span class="tts-pulse"></span><span id="tts-status-text"></span></span>
     </div>
-    <div class="cloud-sync-panel" id="main-sync-panel" style="display:none;"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg> İlerlemeniz hesabınıza kaydediliyor</div>
   </div>
 
   </main>
@@ -1152,13 +984,6 @@
     <input type="text" id="wp-mean-input" aria-label="Türkçe anlamı" placeholder="Çeviri aranıyor...">
     <div id="wp-context-box"></div>
     <div id="wp-sentence-translate" class="wp-sentence-translate" hidden></div>
-    <div id="popup-guest-msg"
-      style="display:none; text-align:center; padding:10px; background:rgba(79,142,247,0.08); border:1px solid rgba(79,142,247,0.2); border-radius:8px; margin-bottom:10px;">
-      <span style="color:var(--text-dim); font-size:0.9rem;">Kelimeyi desteye eklemek için </span><button
-        onclick="closePopup(); showAuthModal(true);"
-        style="background:none; border:none; color:var(--accent); cursor:pointer; font-weight:bold; font-size:0.9rem; text-decoration:underline;">giriş
-        yapın</button>
-    </div>
     <div class="deck-tools">
       <div class="deck-tools-row"><label>Deste</label><button onclick="createNewDeck()">Yeni deste</button></div>
       <select id="wp-deck-select"></select>
@@ -1173,21 +998,23 @@
   <div id="toast"></div>
 
   <script src="js/sinavlar-data.js?v=20260421b"></script>
-  <script src="js/utils/practiceData.js?v=20261222b"></script>
-  <script src="js/utils/metinBasliklari.js?v=20261222b"></script>
-  <script src="js/utils/helpers.js?v=20261222b"></script>
-  <script src="js/utils/api.js?v=20261222b"></script>
-  <script src="js/components/menu.js?v=20261222b"></script>
-  <script src="js/components/modal.js?v=20261222b"></script>
-  <script src="js/components/slider.js?v=20261222b"></script>
-  <script src="js/pages/login.js?v=20261222b"></script>
-  <script src="js/pages/home.js?v=20261222b"></script>
+  <script src="js/utils/practiceData.js?v=20261222c"></script>
+  <script src="js/utils/metinBasliklari.js?v=20261222c"></script>
+  <script src="js/utils/dersler.js?v=20261222c"></script>
+  <script src="js/utils/helpers.js?v=20261222c"></script>
+  <script src="js/utils/api.js?v=20261222c"></script>
+  <script src="js/components/menu.js?v=20261222c"></script>
+  <script src="js/components/modal.js?v=20261222c"></script>
+  <script src="js/components/slider.js?v=20261222c"></script>
+  <script src="js/pages/login.js?v=20261222c"></script>
+  <script src="js/pages/home.js?v=20261222c"></script>
   
-  <script src="js/pages/chat.js?v=20261222b"></script>
-  <script src="js/pages/kurs.js?v=20261222b"></script>
+  <script src="js/pages/chat.js?v=20261222c"></script>
+  <script src="js/pages/kurs.js?v=20261222c"></script>
 
-  <script src="js/pages/review.js?v=20261222b"></script>
-  <script src="js/main.js?v=20261222b"></script>
+  <script src="js/pages/review.js?v=20261222c"></script>
+  <script src="js/pages/learn.js?v=20261222c"></script>
+  <script src="js/main.js?v=20261222c"></script>
 
 
 </body>

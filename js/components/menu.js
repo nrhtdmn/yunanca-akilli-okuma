@@ -10,7 +10,7 @@ function switchMainTab(tabName) {
     } catch (e) { /* ignore */ }
   }
 
-  const sections = ['read', 'quiz', 'video', 'media', 'dict', 'exam', 'practice', 'lessons', 'chat', 'kurs', 'review'];
+  const sections = ['learn', 'profile', 'read', 'quiz', 'video', 'media', 'dict', 'exam', 'practice', 'lessons', 'chat', 'kurs', 'review'];
   sections.forEach(sec => {
     const el = document.getElementById('section-' + sec);
     if (el) el.style.display = sec === tabName ? 'block' : 'none';
