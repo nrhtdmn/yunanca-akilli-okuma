@@ -10,7 +10,7 @@ function switchMainTab(tabName) {
     } catch (e) { /* ignore */ }
   }
 
-  const sections = ['read', 'quiz', 'video', 'media', 'dict', 'exam', 'practice', 'lessons', 'chat', 'kurs'];
+  const sections = ['read', 'quiz', 'video', 'media', 'dict', 'exam', 'practice', 'lessons', 'chat', 'kurs', 'review'];
   sections.forEach(sec => {
     const el = document.getElementById('section-' + sec);
     if (el) el.style.display = sec === tabName ? 'block' : 'none';
@@ -66,7 +66,7 @@ window.syncMobileNavLabel = function (tabName) {
   const titleEl = document.getElementById('mobile-nav-current-title');
   const btn = document.getElementById('mtab-' + tabName);
   if (titleEl && btn) {
-    titleEl.textContent = (btn.textContent || '').trim();
+    titleEl.textContent = ((btn.querySelector('span') || btn).textContent || '').trim();
   }
 };
 
@@ -109,7 +109,7 @@ document.addEventListener('keydown', function (e) {
 });
 
 window.addEventListener('resize', function () {
-  if (window.innerWidth > 900 && document.body.classList.contains('mobile-nav-open')) {
+  if (window.innerWidth > 1000 && document.body.classList.contains('mobile-nav-open')) {
     window.closeMobileNav();
   }
 });

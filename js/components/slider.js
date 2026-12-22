@@ -1,250 +1,185 @@
-function updateSpeedLabel() {
-  document.getElementById("tts-speed-label").textContent =
-    document.getElementById("tts-speed").value + "x";
-}
-
-function clearAllHighlights() {
-  allWordSpans.forEach((s) => s.classList.remove("tts-active"));
-  const speakBtn = document.getElementById("popup-speak-btn");
-  if (speakBtn) speakBtn.classList.remove("speaking");
-  if (currentSpeakingToken) {
-    currentSpeakingToken.classList.remove("speaking");
-    currentSpeakingToken.classList.remove("tts-active");
-    currentSpeakingToken = null;
-  }
-  isSpeakingManually = false;
-  if (manualTimer) clearInterval(manualTimer);
-}
-
-function startManualHighlighting() {
-  if (allWordSpans.length === 0) return;
-  currentManualIndex = 0;
-  isSpeakingManually = true;
-  const speed = parseFloat(document.getElementById("tts-speed").value);
-  const getDuration = (text) => (text.length * 90) / speed;
-  const highlightNext = () => {
-    if (!isSpeakingManually || currentManualIndex >= allWordSpans.length) {
-      clearAllHighlights();
-      return;
-    }
-    allWordSpans.forEach((s) => s.classList.remove("tts-active"));
-    const currentSpan = allWordSpans[currentManualIndex];
-    currentSpan.classList.add("tts-active");
-    currentSpan.scrollIntoView({ behavior: "smooth", block: "center" });
-    manualTimer = setTimeout(
-      highlightNext,
-      getDuration(currentSpan.textContent),
-    );
-    currentManualIndex++;
-  };
-  highlightNext();
-}
-
-function speakCurrentWord() {
-  if (activeWordString) speakGreek(activeWordString);
-}
-
 /* ==========================================
- * 🔊 GOOGLE CLOUD NEURAL TEXT-TO-SPEECH MOTORU
+ * SESLENDİRME (Google Cloud TTS, olmazsa tarayıcının kendi sesi)
  * ========================================== */
 
-// Kopyaladığın API Anahtarını buraya yapıştır
 const GOOGLE_TTS_API_KEY = "AIzaSyBOzmlPWjpHOm61cb00_kL5NrDL3FFFN94";
 
-let currentAudioObj = null;
-let audioQueue = [];
-let isAudioPlaying = false;
+let currentAudioObj = null;   // çalan <audio>
+let isAudioPlaying = false;   // tüm metin okunuyor mu
 let isAudioPaused = false;
+let audioQueue = [];
+let speechToken = 0;          // her durdurmada artar; geç gelen ses yanıtları çalmasın diye
+let activeSpeakBtn = null;
 
-// Başlangıç Ayarları
+function setTTSStatus(text, active) {
+  const statusText = document.getElementById("tts-status-text");
+  if (statusText) statusText.textContent = text;
+  const pulse = document.querySelector("#tts-status .tts-pulse");
+  if (pulse) pulse.style.display = active ? "block" : "none";
+}
+
 function initTTS() {
-    const statusText = document.getElementById('tts-status-text');
-    if(statusText) statusText.textContent = "Hazır (Neural TTS)";
-    console.log("Google Cloud Neural TTS Başlatıldı.");
+  setTTSStatus("Hazır", false);
+  // Bazı tarayıcılar ses listesini ilk çağrıdan sonra yükler
+  if ("speechSynthesis" in window) window.speechSynthesis.getVoices();
 }
 
-// Hız ayarını arayüzden (slider) al
 function getTTSPlaybackRate() {
-    const speedInput = document.getElementById('tts-speed');
-    return speedInput ? parseFloat(speedInput.value) : 1.0;
+  const speedInput = document.getElementById("tts-speed");
+  return speedInput ? parseFloat(speedInput.value) : 1.0;
 }
 
-// Google Cloud API'sine istek atan ana fonksiyon
 async function fetchGoogleTTSAudio(text) {
-    if (!text || text.trim() === "") return null;
-    
-    const url = `https://texttospeech.googleapis.com/v1/text:synthesize?key=${GOOGLE_TTS_API_KEY}`;
-    
-    const requestBody = {
-        input: { text: text },
-        voice: { 
-            languageCode: "el-GR", 
-            name: "el-GR-Wavenet-A" // Bunu Wavenet olarak değiştiriyoruz
-        },
-        audioConfig: { 
-            audioEncoding: "MP3"
-        }
-    };
-
-    try {
-        const response = await fetch(url, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(requestBody)
-        });
-
-        if (!response.ok) {
-            console.error("Google TTS API Hatası:", response.statusText);
-            return null;
-        }
-
-        const data = await response.json();
-        // Gelen şifrelenmiş (Base64) sesi oynatılabilir formata çevir
-        const audioSrc = "data:audio/mp3;base64," + data.audioContent;
-        return new Audio(audioSrc);
-        
-    } catch (error) {
-        console.error("Google TTS Fetch Hatası:", error);
-        return null;
+  if (!text || text.trim() === "") return null;
+  try {
+    const response = await fetch(
+      `https://texttospeech.googleapis.com/v1/text:synthesize?key=${GOOGLE_TTS_API_KEY}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          input: { text: text },
+          voice: { languageCode: "el-GR", name: "el-GR-Wavenet-A" },
+          audioConfig: { audioEncoding: "MP3" },
+        }),
+      },
+    );
+    if (!response.ok) {
+      console.warn("Google TTS yanıt vermedi:", response.status);
+      return null;
     }
+    const data = await response.json();
+    return new Audio("data:audio/mp3;base64," + data.audioContent);
+  } catch (error) {
+    console.warn("Google TTS bağlantı hatası:", error);
+    return null;
+  }
 }
 
-// 1. Tıklanan Tek Kelimeyi veya Cümleyi Okuma (Sözlük & Öğretici Test)
+function getBrowserGreekVoice() {
+  if (!("speechSynthesis" in window)) return null;
+  return window.speechSynthesis.getVoices().find((v) => /^el/i.test(v.lang)) || null;
+}
+
+/** Metni çalar; bitince true, ses üretilemezse false döner. Durdurulursa hiç sonuçlanmaz. */
+async function playGreek(text, token) {
+  const audio = await fetchGoogleTTSAudio(text);
+  if (token !== speechToken) return new Promise(() => {});
+
+  if (audio) {
+    currentAudioObj = audio;
+    audio.playbackRate = getTTSPlaybackRate();
+    setTTSStatus(isAudioPaused ? "Duraklatıldı" : "Okunuyor…", !isAudioPaused);
+    return new Promise((resolve) => {
+      audio.onended = () => resolve(true);
+      audio.onerror = () => resolve(false);
+      if (!isAudioPaused) audio.play().catch(() => { if (token === speechToken && !isAudioPaused) resolve(false); });
+    });
+  }
+
+  const voice = getBrowserGreekVoice();
+  if (!voice) return false;
+  setTTSStatus("Okunuyor…", true);
+  return new Promise((resolve) => {
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "el-GR";
+    utterance.voice = voice;
+    utterance.rate = getTTSPlaybackRate();
+    utterance.onend = () => { if (token === speechToken) resolve(true); };
+    utterance.onerror = () => { if (token === speechToken) resolve(false); };
+    window.speechSynthesis.speak(utterance);
+  });
+}
+
+/** Tek kelime veya cümle okur */
 async function speakGreek(text, btnElement = null) {
-    if (!text) return;
-    
-    stopSpeech(); // Varsa önce çalan sesi durdur
-
-    const statusText = document.getElementById('tts-status-text');
-    if(statusText) statusText.textContent = "Ses alınıyor...";
-
-    const audioObj = await fetchGoogleTTSAudio(text);
-    
-    if (audioObj) {
-        currentAudioObj = audioObj;
-        currentAudioObj.playbackRate = getTTSPlaybackRate();
-        
-        if (statusText) statusText.textContent = "Okunuyor...";
-        document.querySelector('.tts-pulse')?.style.setProperty('display', 'block');
-
-        // Butona tıklandıysa efekt ver
-        if(btnElement) btnElement.style.opacity = "0.5";
-
-        currentAudioObj.onended = () => {
-            if (statusText) statusText.textContent = "Hazır";
-            document.querySelector('.tts-pulse')?.style.setProperty('display', 'none');
-            if(btnElement) btnElement.style.opacity = "1";
-            currentAudioObj = null;
-        };
-
-        currentAudioObj.play();
-    } else {
-        showToastMessage("Seslendirilemedi (API Hatası)");
-        if (statusText) statusText.textContent = "Hata";
-    }
+  if (!text) return;
+  stopSpeech();
+  const token = speechToken;
+  setTTSStatus("Ses alınıyor…", true);
+  if (btnElement) {
+    activeSpeakBtn = btnElement;
+    btnElement.style.opacity = "0.5";
+  }
+  const ok = await playGreek(text, token);
+  if (token !== speechToken) return;
+  stopSpeech(false);
+  if (!ok) showToastMessage("Ses alınamadı. İnternet bağlantınızı kontrol edin.");
 }
 
-// 2. Okuma Panelindeki Tüm Metni Oku (Cümle Cümle)
+/** Okuma panelindeki tüm metni cümle cümle okur */
 async function speakAllText() {
-    if (!globalTextForTTS || globalTextForTTS.trim() === "") {
-        showToastMessage("Okunacak metin yok.");
-        return;
+  if (!globalTextForTTS || globalTextForTTS.trim() === "") {
+    showToastMessage("Okunacak metin yok.");
+    return;
+  }
+  stopSpeech();
+  const token = speechToken;
+  // Son cümlede noktalama olmasa da atlanmasın
+  audioQueue = (globalTextForTTS.match(/[^.!?;\n]+[.!?;\n]*/g) || []).filter((s) => /[^\s.!?;]/.test(s));
+  if (audioQueue.length === 0) return;
+  isAudioPlaying = true;
+
+  let failures = 0;
+  while (audioQueue.length && token === speechToken) {
+    setTTSStatus("Yükleniyor…", true);
+    const ok = await playGreek(audioQueue.shift(), token);
+    if (token !== speechToken) return;
+    failures = ok ? 0 : failures + 1;
+    if (failures >= 2) {
+      stopSpeech();
+      showToastMessage("Ses alınamadı. İnternet bağlantınızı kontrol edin.");
+      return;
     }
-
-    stopSpeech();
-    
-    // Metni noktalama işaretlerinden bölerek sıraya al (Google tek seferde aşırı uzun metni reddedebilir)
-    const sentences = globalTextForTTS.match(/[^.!?;\n]+[.!?;\n]+/g) || [globalTextForTTS];
-    
-    audioQueue = sentences.filter(s => s.trim().length > 0);
-    if(audioQueue.length === 0) return;
-
-    isAudioPlaying = true;
-    isAudioPaused = false;
-    playNextInQueue();
+  }
+  if (token === speechToken) stopSpeech();
 }
 
-// Sıradaki cümleyi çal
-async function playNextInQueue() {
-    if (!isAudioPlaying || audioQueue.length === 0) {
-        stopSpeech();
-        return;
-    }
-
-    const currentSentence = audioQueue.shift(); 
-    const statusText = document.getElementById('tts-status-text');
-    if(statusText) statusText.textContent = "Yükleniyor...";
-
-    currentAudioObj = await fetchGoogleTTSAudio(currentSentence);
-
-    if (currentAudioObj) {
-        currentAudioObj.playbackRate = getTTSPlaybackRate();
-        
-        if(statusText) statusText.textContent = "Okunuyor...";
-        document.querySelector('.tts-pulse')?.style.setProperty('display', 'block');
-
-        currentAudioObj.onended = () => {
-            playNextInQueue(); // Cümle bitince döngüye devam et
-        };
-
-        currentAudioObj.play();
-    } else {
-        playNextInQueue(); // Hata olursa atla ve sonrakine geç
-    }
-}
-
-// 3. Duraklat / Devam Et Butonu
 function togglePauseSpeech() {
-    if (currentAudioObj) {
-        const statusText = document.getElementById('tts-status-text');
-        if (!isAudioPaused) {
-            currentAudioObj.pause();
-            isAudioPaused = true;
-            if(statusText) statusText.textContent = "Duraklatıldı";
-            document.querySelector('.tts-pulse')?.style.setProperty('display', 'none');
-        } else {
-            currentAudioObj.play();
-            isAudioPaused = false;
-            if(statusText) statusText.textContent = "Okunuyor...";
-            document.querySelector('.tts-pulse')?.style.setProperty('display', 'block');
-        }
-    }
+  const synth = "speechSynthesis" in window ? window.speechSynthesis : null;
+  const synthBusy = !!synth && synth.speaking;
+  if (!currentAudioObj && !synthBusy && !isAudioPlaying) return;
+
+  isAudioPaused = !isAudioPaused;
+  if (currentAudioObj) {
+    if (isAudioPaused) currentAudioObj.pause();
+    else currentAudioObj.play().catch(() => {});
+  } else if (synthBusy) {
+    if (isAudioPaused) synth.pause();
+    else synth.resume();
+  }
+  setTTSStatus(isAudioPaused ? "Duraklatıldı" : "Okunuyor…", !isAudioPaused);
 }
 
-// 4. Tamamen Durdur Butonu
-function stopSpeech() {
-    if (currentAudioObj) {
-        currentAudioObj.pause();
-        currentAudioObj.currentTime = 0;
-        currentAudioObj = null;
-    }
-    audioQueue = [];
-    isAudioPlaying = false;
-    isAudioPaused = false;
-    
-    const statusText = document.getElementById('tts-status-text');
-    if(statusText) statusText.textContent = "Hazır";
-    document.querySelector('.tts-pulse')?.style.setProperty('display', 'none');
-    
-    // Varsa vurgulanan (sarı olan) kelimeleri temizle
-    document.querySelectorAll('.tok.speaking').forEach(el => el.classList.remove('speaking'));
+/** cancelSynth=false: ses kendiliğinden bittiğinde; sıradaki tarayıcı sesi (ör. Türkçe anlam) kesilmesin */
+function stopSpeech(cancelSynth = true) {
+  speechToken++;
+  if (currentAudioObj) {
+    currentAudioObj.pause();
+    currentAudioObj = null;
+  }
+  if (cancelSynth !== false && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.resume();
+  }
+  audioQueue = [];
+  isAudioPlaying = false;
+  isAudioPaused = false;
+  if (activeSpeakBtn) {
+    activeSpeakBtn.style.opacity = "";
+    activeSpeakBtn = null;
+  }
+  setTTSStatus("Hazır", false);
 }
 
-// 5. Arayüzdeki Hız Çubuğu (Slider) Güncellemesi
 function updateSpeedLabel() {
-    const val = document.getElementById('tts-speed').value;
-    const label = document.getElementById('tts-speed-label');
-    if(label) label.textContent = val + "x";
-    
-    // O an çalan bir ses varsa hızını anında değiştir
-    if (currentAudioObj) {
-        currentAudioObj.playbackRate = parseFloat(val);
-    }
+  const val = document.getElementById("tts-speed").value;
+  const label = document.getElementById("tts-speed-label");
+  if (label) label.textContent = val + "x";
+  if (currentAudioObj) currentAudioObj.playbackRate = parseFloat(val);
 }
 
-// Kelimenin üstüne tıklayınca da popup ile birlikte sesi çaldıran tetikleyici
 function speakCurrentWord() {
-    const grWord = document.getElementById('wp-gr').textContent;
-    const speakBtn = document.getElementById('popup-speak-btn');
-    if(grWord) speakGreek(grWord, speakBtn);
+  const grWord = document.getElementById("wp-gr").textContent;
+  if (grWord) speakGreek(grWord, document.getElementById("popup-speak-btn"));
 }

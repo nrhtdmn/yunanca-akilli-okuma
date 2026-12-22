@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#3d8bfd">
+  <meta name="theme-color" content="#ffffff">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
   <meta name="mobile-web-app-capable" content="yes">
@@ -29,60 +29,94 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
 
-  <link rel="stylesheet" href="css/main.css?v=4">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+  <link rel="stylesheet" href="css/reset.css?v=20261222b">
+  <link rel="stylesheet" href="css/layout.css?v=20261222b">
+  <link rel="stylesheet" href="css/components.css?v=20261222b">
+  <link rel="stylesheet" href="css/pages.css?v=20261222b">
 </head>
 
 <body>
+  <script>
+    // Sayfa yanlış temada parlamasın
+    try { if ((localStorage.getItem("y_theme") || "light") === "light") document.body.classList.add("light-theme"); } catch (e) {}
+  </script>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/></symbol>
+    <symbol id="i-cards" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="13" height="14" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></symbol>
+    <symbol id="i-radio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-exam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2h6v4H9zM9 12h6M9 16h4"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h13"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5A8 8 0 1 1 21 12z"/></symbol>
+    <symbol id="i-cap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m2 9 10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5v14M15 5v14"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v12l-6 6H5zM13 21v-6h6"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h10a6 6 0 0 1 0 12h-3M8 5 4 9l4 4"/></symbol>
+    <symbol id="i-redo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 9H10a6 6 0 0 0 0 12h3M16 5l4 4-4 4"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h8l5 5v15H6zM14 2v5h5M9 13h7M9 17h5"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></symbol>
+  </svg>
 
   <a class="skip-link" href="#main-content">İçeriğe atla</a>
 
+  <nav class="main-tabs" id="main-tabs-nav" aria-label="Ana menü">
+    <div class="nav-brand">
+      <button type="button" class="brand" onclick="switchMainTab('read')">Yunanca Okulu</button>
+      <button type="button" class="icon-btn mobile-nav-close" onclick="closeMobileNav()" aria-label="Menüyü kapat"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="nav-group" role="group" aria-labelledby="nav-g1">
+      <p id="nav-g1">Öğren</p>
+        <button class="main-tab-btn active" id="mtab-read" type="button" onclick="switchMainTab('read')"><svg class="ic" aria-hidden="true"><use href="#i-book"></use></svg><span>Okuma Paneli</span></button>
+        <button class="main-tab-btn" id="mtab-lessons" type="button" onclick="switchMainTab('lessons')"><svg class="ic" aria-hidden="true"><use href="#i-list"></use></svg><span>Konu Anlatımı</span></button>
+        <button class="main-tab-btn" id="mtab-dict" type="button" onclick="switchMainTab('dict')"><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg><span>Sözlük</span></button>
+        <button class="main-tab-btn" id="mtab-video" type="button" onclick="switchMainTab('video')"><svg class="ic" aria-hidden="true"><use href="#i-play"></use></svg><span>Video Arşivi</span></button>
+        <button class="main-tab-btn" id="mtab-media" type="button" onclick="switchMainTab('media')"><svg class="ic" aria-hidden="true"><use href="#i-radio"></use></svg><span>Canlı Medya</span></button>
+    </div>
+    <div class="nav-group" role="group" aria-labelledby="nav-g2">
+      <p id="nav-g2">Çalış</p>
+        <button class="main-tab-btn" id="mtab-review" type="button" onclick="switchMainTab('review')"><svg class="ic" aria-hidden="true"><use href="#i-repeat"></use></svg><span>Günlük Tekrar</span><b class="nav-badge" id="review-nav-badge" hidden></b></button>
+        <button class="main-tab-btn" id="mtab-quiz" type="button" onclick="switchMainTab('quiz')"><svg class="ic" aria-hidden="true"><use href="#i-cards"></use></svg><span>Öğretici Test</span></button>
+        <button class="main-tab-btn" id="mtab-practice" type="button" onclick="switchMainTab('practice')"><svg class="ic" aria-hidden="true"><use href="#i-pencil"></use></svg><span>Alıştırmalar</span></button>
+        <button class="main-tab-btn" id="mtab-exam" type="button" onclick="switchMainTab('exam')"><svg class="ic" aria-hidden="true"><use href="#i-exam"></use></svg><span>Soru Bankası</span></button>
+        <button class="main-tab-btn" id="mtab-chat" type="button" onclick="switchMainTab('chat')"><svg class="ic" aria-hidden="true"><use href="#i-chat"></use></svg><span>AI Sohbet</span></button>
+    </div>
+    <div class="nav-group" role="group" aria-labelledby="nav-g3">
+      <p id="nav-g3">Sınıf</p>
+        <button class="main-tab-btn" id="mtab-kurs" type="button" onclick="switchMainTab('kurs')"><svg class="ic" aria-hidden="true"><use href="#i-cap"></use></svg><span>Kurs</span></button>
+    </div>
+    <button id="pwa-install-btn" class="secondary-btn" style="display: none;" type="button">Uygulamayı yükle</button>
+  </nav>
+  <div class="mobile-nav-backdrop" id="mobile-nav-backdrop" onclick="closeMobileNav()" hidden></div>
+
   <div class="container" id="main-container">
     <header id="main-header" class="app-header">
-      <div class="app-header-top">
-        <div class="logo">
-          <h1 style="cursor:pointer;" onclick="switchMainTab('read'); window.scrollTo({ top: 0, behavior: 'smooth' });" title="Ana sayfa">Yunanca Okulu</h1>
-          <p>www.yunancaokulu.com</p>
-        </div>
-
-        <div class="app-header-actions">
-          <button id="pwa-install-btn" class="main-btn" style="display: none;" type="button" title="Uygulamayı cihaza yükle">
-            ⬇️ Uygulamayı Yükle
-          </button>
-          <div class="user-profile-header" id="user-header-area"></div>
-          <button id="theme-toggle-btn" type="button" onclick="toggleTheme()" title="Temayı Değiştir" aria-label="Temayı değiştir">☀️</button>
-          <button id="mobile-nav-toggle" class="mobile-nav-toggle" type="button"
-            onclick="toggleMobileNav()" aria-expanded="false" aria-controls="main-tabs-nav"
-            title="Menüyü aç" aria-label="Menüyü aç">
-            <span class="hamburger-lines" aria-hidden="true">
-              <span></span><span></span><span></span>
-            </span>
-          </button>
-        </div>
+      <button id="mobile-nav-toggle" class="icon-btn mobile-nav-toggle" type="button"
+        onclick="toggleMobileNav()" aria-expanded="false" aria-controls="main-tabs-nav"
+        title="Menüyü aç" aria-label="Menüyü aç"><svg class="ic" aria-hidden="true"><use href="#i-menu"></use></svg></button>
+      <strong id="mobile-nav-current-title" class="current-title" aria-live="polite">Okuma Paneli</strong>
+      <div class="app-header-actions">
+        <div class="user-profile-header" id="user-header-area"></div>
+        <button id="theme-toggle-btn" class="icon-btn" type="button" onclick="toggleTheme()" title="Temayı değiştir" aria-label="Temayı değiştir"><svg class="ic" aria-hidden="true"><use href="#i-moon"></use></svg><svg class="ic" aria-hidden="true"><use href="#i-sun"></use></svg></button>
       </div>
-
-      <div class="mobile-nav-current" id="mobile-nav-current" aria-live="polite">
-        <span class="mobile-nav-current-label">Şu an:</span>
-        <strong id="mobile-nav-current-title">📖 Okuma Paneli</strong>
-      </div>
-
-      <div class="mobile-nav-backdrop" id="mobile-nav-backdrop" onclick="closeMobileNav()" hidden></div>
-
-      <nav class="main-tabs" id="main-tabs-nav" aria-label="Ana menü">
-        <div class="mobile-nav-drawer-head">
-          <strong>Menü</strong>
-          <button type="button" class="mobile-nav-close" onclick="closeMobileNav()" aria-label="Menüyü kapat">✕</button>
-        </div>
-        <button class="main-tab-btn active" id="mtab-read" type="button" onclick="switchMainTab('read')">📖 Okuma Paneli</button>
-        <button class="main-tab-btn" id="mtab-quiz" type="button" onclick="switchMainTab('quiz')">🧠 Öğretici Test</button>
-        <button class="main-tab-btn" id="mtab-video" type="button" onclick="switchMainTab('video')">📺 Video Arşivi</button>
-        <button class="main-tab-btn" id="mtab-media" type="button" onclick="switchMainTab('media')">📡 Canlı Medya</button>
-        <button class="main-tab-btn" id="mtab-dict" type="button" onclick="switchMainTab('dict')">📚 Sözlük</button>
-        <button class="main-tab-btn" id="mtab-exam" type="button" onclick="switchMainTab('exam')">📝 Soru Bankası</button>
-        <button class="main-tab-btn" id="mtab-practice" type="button" onclick="switchMainTab('practice')">💪 Alıştırmalar</button>
-        <button class="main-tab-btn" id="mtab-lessons" type="button" onclick="switchMainTab('lessons')">📚 Konu Anlatımı</button>
-        <button class="main-tab-btn" id="mtab-chat" type="button" onclick="switchMainTab('chat')">🤖 AI Sohbet</button>
-        <button class="main-tab-btn" id="mtab-kurs" type="button" onclick="switchMainTab('kurs')">🎓 Kurs</button>
-      </nav>
     </header>
 
     <main id="main-content">
@@ -371,63 +405,41 @@
 
     <div id="section-read" style="display: block; animation: fadeIn 0.4s ease;">
 
-      <div class="video-setup-box read-hero-box" style="border-color: rgba(61,139,253,0.45); margin-bottom:18px;">
-        <h3 style="color:var(--accent); margin-bottom:8px; font-size:1.55rem;">📖 Akıllı Okuma Paneli</h3>
-        <p style="color:var(--text-dim); margin-bottom:14px; font-size:1rem; max-width:720px;">
-          Metindeki kelimelere tıklayın, anlamı görün, desteye kaydedin ve TTS ile dinleyin.
-          Kütüphaneden seçin veya kendi metninizi / URL / PDF ile başlayın.
-        </p>
-        <div class="app-footer-links" style="justify-content:flex-start;">
-          <button type="button" onclick="var b=document.querySelector('#section-read .sub-tab-btn'); if(b) switchInputTab('library', b);">📚 Kütüphane</button>
-          <button type="button" onclick="switchMainTab('quiz')">🧠 Kelime Testi</button>
-          <button type="button" onclick="switchMainTab('dict')">🔤 Sözlük</button>
-          <button type="button" onclick="switchMainTab('lessons')">📐 Gramer</button>
-        </div>
-      </div>
+      <div class="today-strip" id="today-strip" hidden></div>
 
       <div class="input-section">
-        <div class="input-tabs"
-          style="display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 15px; flex-wrap: wrap; justify-content: center;">
-          <button class="sub-tab-btn active" onclick="switchInputTab('library', this)">📚 Örnek Metinler</button>
-          <button class="sub-tab-btn" onclick="switchInputTab('paste', this)">✏️ Kendi Metnimi Gir</button>
-          <button class="sub-tab-btn" onclick="switchInputTab('url', this)">🌐 URL'den Çek</button>
-          <button class="sub-tab-btn" onclick="switchInputTab('pdf', this)">📄 PDF Yükle</button>
+        <div class="input-tabs">
+          <button type="button" class="sub-tab-btn active" onclick="switchInputTab('library', this)">Örnek metinler</button>
+          <button type="button" class="sub-tab-btn" onclick="switchInputTab('paste', this)">Kendi metnim</button>
+          <button type="button" class="sub-tab-btn" onclick="switchInputTab('url', this)">Haber linki</button>
+          <button type="button" class="sub-tab-btn" onclick="switchInputTab('pdf', this)">PDF</button>
         </div>
 
-        <div id="reader" style="margin-bottom: 25px;"></div>
+        <div id="reader"></div>
 
         <div class="input-panel active" id="panel-library">
-          <div style="text-align:center; margin-bottom:25px;">
-            <h3 style="color:var(--accent); font-size: 1.6rem; margin-bottom:5px;">📚 Okuma Kütüphanesi</h3>
-            <p style="color:var(--text-dim); font-size:0.95rem;">Seviyenize uygun klasörü açın ve çalışmak istediğiniz
-              metni seçin.</p>
-          </div>
-          <div style="margin-bottom:18px; background:var(--surface-alt); border:1px solid var(--border); border-radius:10px; padding:14px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-              <strong style="color:var(--accent2);">💾 Kaydedilen Çalışmalarım</strong>
-              <button class="secondary-btn" style="padding:8px 12px; font-size:0.85rem;" onclick="renderSavedReadingWorks()">Yenile</button>
-            </div>
-            <div id="saved-reading-works" style="margin-top:10px;"></div>
-          </div>
-          <div class="category-filters" id="text-category-filters"></div>
-          <div class="text-grid" id="text-grid-container"></div>
+          <div id="library-content"></div>
+          <section class="saved-works">
+            <h2 class="section-title">Kaydettiğim metinler</h2>
+            <div id="saved-reading-works"></div>
+          </section>
         </div>
 
         <div class="input-panel" id="panel-paste">
           <textarea id="input-text" placeholder="Çalışmak istediğiniz metni buraya yapıştırın..."></textarea>
           <div class="btn-group">
-            <button class="main-btn" onclick="processAndRenderText()">🚀 Metni İşle ve Oku</button>
-            <button class="secondary-btn" onclick="saveCurrentReadingWork()">💾 Metni Kaydet</button>
+            <button class="main-btn" onclick="processAndRenderText()">Okumaya başla</button>
+            <button class="secondary-btn" onclick="saveCurrentReadingWork()">Metni kaydet</button>
             <button class="secondary-btn" onclick="clearTextInputs()">Temizle</button>
           </div>
         </div>
         <div class="input-panel" id="panel-url">
           <div class="url-row">
             <input type="text" id="url-input" placeholder="https://... haber sayfası linki" />
-            <button class="main-btn" onclick="fetchContentFromUrl()">İçeriği Çek</button>
+            <button class="main-btn" onclick="fetchContentFromUrl()">Metni getir</button>
           </div>
           <div style="margin-top:10px;">
-            <button class="secondary-btn" onclick="saveCurrentReadingWork()">💾 Metni Kaydet</button>
+            <button class="secondary-btn" onclick="saveCurrentReadingWork()">Metni kaydet</button>
           </div>
           <p style="color:var(--text-dim); font-size:0.88rem; margin:8px 0 4px;">
             Yalnız haber/makale metni alınır; menü, reklam ve linkler elenir.
@@ -436,34 +448,25 @@
         </div>
         <div class="input-panel" id="panel-pdf">
           <label class="pdf-label" for="pdf-input">
-            <span>📄</span>
-            <span>PDF Dosyasını Buraya Tıklayarak Seçin</span>
-            <small style="color: var(--text-dim);">Veya dosyayı buraya sürükleyin</small>
+            <svg class="ic" aria-hidden="true"><use href="#i-file"></use></svg>
+            <span>PDF seçin veya buraya sürükleyin</span>
           </label>
           <input type="file" id="pdf-input" accept=".pdf" onchange="loadPdfFile(this)">
           <div style="margin-top:10px;">
-            <button class="secondary-btn" onclick="saveCurrentReadingWork()">💾 Metni Kaydet</button>
+            <button class="secondary-btn" onclick="saveCurrentReadingWork()">Metni kaydet</button>
           </div>
           <div id="pdf-status"></div>
         </div>
       </div>
 
       <div class="input-section">
-        <div
-          style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
-          <h3 style="color:var(--accent); font-size: 1.3rem; margin:0;">📚 Kelime Destelerim</h3>
-          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-
-            <select id="deck-view-select" onchange="renderDecksAccordion()"
-              style="padding: 8px 12px; font-size: 0.9rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-alt); color: var(--text); cursor: pointer; outline: none; min-width: 150px; font-weight:bold;">
-            </select>
-
-
-            <button class="secondary-btn" style="padding: 8px 15px; font-size: 0.85rem;" onclick="exportDecksToCSV()">📥
-              Seçili Desteyi İndir</button>
-            <label class="secondary-btn" style="padding: 8px 15px; font-size: 0.85rem; cursor: pointer; margin:0;">
-              📂 CSV Yükle <input type="file" accept=".csv" style="display:none;" onchange="importDecksFromCSV(event)">
-            </label>
+        <div class="section-head">
+          <h2 class="section-title">Kelime destelerim</h2>
+          <div class="section-actions">
+            <select id="deck-view-select" class="auth-input" onchange="renderDecksAccordion()" aria-label="Gösterilecek deste"></select>
+            <button type="button" class="secondary-btn" onclick="exportDecksToCSV()">CSV indir</button>
+            <label class="secondary-btn">CSV yükle
+              <input type="file" accept=".csv" class="sr-only" onchange="importDecksFromCSV(event)"></label>
           </div>
         </div>
         <div id="deck-display"></div>
@@ -474,7 +477,7 @@
     <div id="section-video" style="display:none;">
       <div id="video-library-view">
         <div class="video-setup-box">
-          <h3 style="color:var(--accent); margin-bottom:10px; font-size: 1.6rem;">📺 Yunanca Öğrenim Arşivi</h3>
+          <h2 class="page-title">Video Arşivi</h2>
           <p style="color:var(--text-dim); margin-bottom:0; font-size:1rem;">İlginizi çeken kategoriye tıklayın ve
             çalışmak istediğiniz videoyu seçin.</p>
         </div>
@@ -482,7 +485,7 @@
         <div class="video-grid" id="video-grid-container" style="margin-bottom: 40px;"></div>
       </div>
       <div id="video-workspace" style="display:none;">
-        <div class="player-header"><button class="secondary-btn" onclick="closeVideoPlayer()">🔙 Arşive Dön</button>
+        <div class="player-header"><button class="secondary-btn" onclick="closeVideoPlayer()">Arşive dön</button>
           <h4 class="active-video-title" id="active-video-title">Video Başlığı</h4>
         </div>
         <div class="yt-container">
@@ -499,29 +502,23 @@
     
     <div id="section-media" style="display:none; animation: fadeIn 0.4s ease;">
       <div id="media-library-view">
-        <div class="video-setup-box" style="border-color: rgba(74, 222, 128, 0.4);">
-          <h3 style="color:var(--success); margin-bottom:10px; font-size: 1.6rem;">📡 Canlı Yunan Medyası</h3>
+        <div class="video-setup-box">
+          <h2 class="page-title">Canlı Medya</h2>
           <p style="color:var(--text-dim); margin-bottom:0; font-size:1rem;">Yunanistan TV kanalları, radyoları ve
             gazeteleriyle dile maruz kalın.</p>
         </div>
-        <h4 style="color:var(--text); margin-bottom: 15px; font-size: 1.2rem;">📺 Canlı TV Kanalları</h4>
-        <div class="text-grid" id="tv-grid-container" style="margin-bottom: 30px;"></div>
-        <h4 style="color:var(--accent2); margin-bottom: 15px; font-size: 1.2rem;">📻 Canlı Radyo İstasyonları</h4>
-        <div class="text-grid" id="radio-grid-container" style="margin-bottom: 40px;"></div>
-        <div style="border-top: 1px solid var(--border); padding-top: 25px; margin-bottom: 30px;">
-          <h4 style="color:var(--accent); margin-bottom: 10px; font-size: 1.2rem;">📰 Yunan Gazeteleri (Okuma Pratiği)
-          </h4>
-          <div
-            style="background: rgba(79,142,247,0.1); border: 1px solid rgba(79,142,247,0.3); padding: 12px; border-radius: 8px; margin-bottom: 20px; font-size: 0.95rem; color: var(--text-dim);">
-            💡 <b>Nasıl Çalışılır?</b> Bir gazeteye tıklayın, ilginizi çeken haberin linkini kopyalayın ve <b>Okuma
-              Paneli > URL'den Çek</b> bölümüne yapıştırarak haberi akıllı sözlüğümüzle okuyun!
-          </div>
-          <div class="text-grid" id="news-grid-container"></div>
+        <h3 class="section-title">Televizyon</h3>
+        <div class="media-grid" id="tv-grid-container"></div>
+        <h3 class="section-title">Radyo</h3>
+        <div class="media-grid" id="radio-grid-container"></div>
+        <div>
+          <h3 class="section-title">Gazeteler</h3>
+          <p class="note">Beğendiğiniz haberin linkini kopyalayıp Okuma Paneli &rsaquo; Haber linki alanına yapıştırın; metni sözlükle okuyun.</p>
+          <div class="media-grid" id="news-grid-container"></div>
         </div>
       </div>
       <div id="media-workspace" style="display:none;">
-        <div class="player-header"><button class="secondary-btn" onclick="closeMediaWorkspace()">🔙 Medya Merkezine
-            Dön</button>
+        <div class="player-header"><button class="secondary-btn" onclick="closeMediaWorkspace()">Listeye dön</button>
           <h4 class="active-video-title" id="active-media-title">Canlı Yayın</h4>
         </div>
         <div class="yt-container"><video id="hls-player"
@@ -533,7 +530,7 @@
     <div id="radio-player-box"
       style="display:none; position: fixed; bottom: 20px; right: 20px; background: var(--surface); border: 2px solid var(--accent2); padding: 15px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.8); z-index: 9999; width: 300px; animation: slideUp 0.3s ease;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <strong style="color:var(--accent2); font-size:1.1rem;">📻 <span id="active-radio-name">Radyo</span></strong>
+        <strong style="color:var(--accent2); font-size:1.1rem;"><span id="active-radio-name">Radyo</span></strong>
         <button onclick="closeRadioPlayer()"
           style="background:none; border:none; color:var(--error); font-size:1.2rem; cursor:pointer;">✕</button>
       </div>
@@ -541,12 +538,12 @@
     </div>
 
     <div id="section-dict" style="display:none;">
+      <div class="video-setup-box"><h2 class="page-title">Sözlük</h2></div>
       <div class="dict-box">
         <div class="input-tabs" style="justify-content:center;">
-          <button class="sub-tab-btn active" onclick="switchDictMode('gr-tr', this)">🇬🇷 ➔ 🇹🇷 Yunanca -
-            Türkçe</button>
-          <button class="sub-tab-btn" onclick="switchDictMode('tr-gr', this)">🇹🇷 ➔ 🇬🇷 Türkçe - Yunanca</button>
-          <button class="sub-tab-btn" onclick="switchDictMode('gr-gr', this)">🇬🇷 ➔ 🇬🇷 Yunanca - Yunanca</button>
+          <button class="sub-tab-btn active" onclick="switchDictMode('gr-tr', this)">Yunanca → Türkçe</button>
+          <button class="sub-tab-btn" onclick="switchDictMode('tr-gr', this)">Türkçe → Yunanca</button>
+          <button class="sub-tab-btn" onclick="switchDictMode('gr-gr', this)">Yunanca → Yunanca</button>
         </div>
         <div class="url-row" style="margin-top:20px;">
           <input type="text" id="dict-search-input" placeholder="Aranacak kelimeyi yazın..."
@@ -562,14 +559,11 @@
         <div class="video-setup-box"
           style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:15px;">
           <div>
-            <h3 style="color:var(--accent); margin-bottom:10px; font-size: 1.6rem;">📝 YDS / YÖKDİL Sınav Simülatörü
-            </h3>
+            <h2 class="page-title">Soru Bankası</h2>
             <p style="color:var(--text-dim); margin-bottom:0; font-size:1rem;">Gerçek sınav arayüzü. Süre takibi, şık
               eleme ve metin boyama özellikleri ile kesintisiz odaklanın.</p>
           </div>
-          <button class="main-btn"
-            style="background:var(--tts-color); color:var(--text); font-size:1.1rem; padding: 12px 25px;"
-            onclick="openExamHistoryModal()">📊 Sınav Geçmişim</button>
+          <button class="secondary-btn" onclick="openExamHistoryModal()">Sınav geçmişim</button>
         </div>
         <div id="exam-grid-container" style="margin-bottom: 40px;"></div>
       </div>
@@ -763,7 +757,7 @@
 
       <div id="practice-library-view">
         <div class="video-setup-box">
-          <h3 style="color:var(--accent); margin-bottom:10px; font-size: 1.6rem;">💪 Okuma & Anlama Alıştırmaları</h3>
+          <h2 class="page-title">Alıştırmalar</h2>
           <p style="color:var(--text-dim); margin-bottom:0; font-size:1rem;">Metinleri okuyun ve anlama kapasitenizi
             interaktif alıştırmalarla (Doğru/Yanlış, Boşluk Doldurma, Eşleştirme) test edin.</p>
         </div>
@@ -772,28 +766,24 @@
 
       <div id="practice-workspace" style="display:none;">
         <div class="player-header" style="margin-bottom: 20px;">
-          <button class="secondary-btn" onclick="closePracticeWorkspace()">🔙 Kütüphaneye Dön</button>
+          <button class="secondary-btn" onclick="closePracticeWorkspace()">Listeye dön</button>
           <h4 class="active-video-title" id="active-practice-title">Alıştırma</h4>
         </div>
 
         <div class="practice-split-layout">
           <div class="practice-text-panel">
-            <h3
-              style="color:var(--accent); margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 10px;">
-              📖 Metin</h3>
+            <h3 class="section-title">Metin</h3>
             <div id="practice-text-content" style="font-size: 1.15rem; line-height: 1.8; color: var(--text);"></div>
           </div>
 
           <div class="practice-questions-panel">
-            <h3
-              style="color:var(--accent2); margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 10px;">
-              🧠 Sorular</h3>
+            <h3 class="section-title">Sorular</h3>
             <div id="practice-questions-content"></div>
 
             <div style="margin-top: 30px; text-align: center; border-top: 1px solid var(--border); padding-top: 20px;">
               <button class="main-btn"
                 style="width: 100%; padding: 15px; font-size: 1.1rem; background: var(--success);"
-                onclick="checkPracticeAnswers()">✅ Cevapları Kontrol Et</button>
+                onclick="checkPracticeAnswers()">Cevapları kontrol et</button>
               <div id="practice-result-feedback"
                 style="margin-top: 15px; font-size: 1.1rem; font-weight: bold; display: none;"></div>
             </div>
@@ -806,9 +796,8 @@
     <div id="section-quiz" style="display:none;">
       <div class="quiz-card">
         <div id="quiz-setup-view">
-          <h2 style="color:var(--accent); margin-bottom: 20px; font-size: 2rem;">Öğretici Test Merkezi</h2>
-          <p style="color:var(--text-dim); margin-bottom: 25px; font-size:1.05rem;">Zihnini yormadan öğren. Küçük
-            hedefler koy, yanlışlarını kalıcı olarak düzelt.</p>
+          <h2 class="page-title">Öğretici Test</h2>
+          <p class="note">Destenizi ve test türünü seçin. Yanlış yaptığınız kelimeler test bitmeden yeniden sorulur.</p>
           <div class="quiz-controls-top">
             <select id="quiz-deck-select" title="Çalışılacak Deste"></select>
             <select id="quiz-limit-select" title="Soru Sınırı">
@@ -822,15 +811,13 @@
             <option value="write">Yazma Testi (Zorlayıcı)</option>
             <option value="flash">Kart Modu (Kendini Sına)</option>
             <option value="listen">Dinleme Testi (Kulak Eğitimi)</option>
-            <option value="autoplay">🎧 Otomatik Dinleme (Uyku/Yürüyüş Modu)</option>
+            <option value="autoplay">Otomatik Dinleme (Uyku/Yürüyüş Modu)</option>
           </select>
           </div>
-          <button class="main-btn"
-            style="margin: 0 auto; padding: 18px 50px; font-size: 1.2rem; border-radius: 12px; box-shadow: 0 5px 20px rgba(79, 142, 247, 0.4);"
-            onclick="startAdvancedQuiz()">🚀 Odaklan ve Başla</button>
+          <button class="main-btn" onclick="startAdvancedQuiz()">Teste başla</button>
         </div>
         <div id="quiz-active-view" style="display:none;">
-          <button class="exit-quiz-btn" onclick="exitQuiz()">🚪 Çıkış</button>
+          <button class="exit-quiz-btn" onclick="exitQuiz()">Testten çık</button>
           <div
             style="display:flex; justify-content:space-between; color:var(--text-dim); font-size:0.95rem; margin-bottom:8px; font-weight:bold; letter-spacing: 0.5px;">
             <span id="quiz-progress-text">DOĞRU: 0 / 10</span><span id="quiz-mistake-counter"
@@ -845,8 +832,7 @@
           <div id="quiz-feedback"></div>
         </div>
         <div id="quiz-result-view" style="display:none; text-align:left;">
-          <h2 style="color:var(--success); text-align:center; margin-bottom:20px; font-size:2.2rem;">🎉 Harika İş
-            Çıkardın!</h2>
+          <h2 class="page-title">Test bitti</h2>
           <div class="result-stat-box">
             <div class="stat-item"><span id="res-total" style="color:var(--text)">20</span><small>Hedef</small></div>
             <div class="stat-item"><span id="res-correct" style="color:var(--success)">15</span><small>Doğru</small>
@@ -871,20 +857,28 @@
       </div>
     </div>
 
-<div id="section-lessons" style="display:none; animation: fadeIn 0.4s ease;">
-    <div class="video-setup-box" style="display:flex; flex-direction:column; gap:15px; border-color: var(--accent);">
+<div id="section-review" style="display:none;">
+      <div class="video-setup-box">
+        <h2 class="page-title">Günlük Tekrar</h2>
+        <p>Destenizdeki kelimeler, unutmaya yakın olduğunuz günlerde yeniden sorulur.</p>
+      </div>
+      <div id="review-content"></div>
+    </div>
+
+<div id="section-lessons" style="display:none;">
+    <div class="video-setup-box" style="display:flex; flex-direction:column; gap:15px;">
         <div>
-            <h3 style="color:var(--accent); font-size: 1.6rem; margin-bottom:5px;">📚 Konu Anlatımı & Gramer</h3>
+            <h2 class="page-title">Konu Anlatımı</h2>
             <p style="color:var(--text-dim); margin-bottom:0;">Ders notları, tablolar ve önemli kurallar.</p>
         </div>
         
-        <input type="text" id="lesson-search-input" class="auth-input" style="margin-bottom:0; width:100%; padding:15px; font-size:1.1rem; border:1px solid var(--accent); background:rgba(0,0,0,0.2);" placeholder="🔍 Konu başlığı, kategori veya metin içinde ara..." oninput="filterLessons()">
+        <input type="text" id="lesson-search-input" class="auth-input" style="margin-bottom:0; width:100%; " aria-label="Konu ara" placeholder="Konu başlığı, kategori veya metin içinde ara..." oninput="filterLessons()">
     </div>
     
     <div id="lessons-grid-container" style="margin-top: 20px;"></div>
     
     <div id="lesson-view-area" style="display:none; background:var(--surface); padding:25px; border-radius:12px; border:1px solid var(--border); margin-top:20px;">
-        <button class="secondary-btn" onclick="closeLessonView()">🔙 Listeye Dön</button>
+        <button class="secondary-btn" onclick="closeLessonView()">Listeye dön</button>
         <h2 id="lesson-active-title" style="color:var(--accent); margin:20px 0;"></h2>
         <div id="lesson-active-body" style="line-height:1.8; font-size:1.15rem; color:var(--text);"></div>
     </div>
@@ -892,9 +886,9 @@
   
   <div id="section-chat" style="display:none; animation: fadeIn 0.4s ease;">
     <div class="video-setup-box"
-      style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:15px; border-color: var(--accent2);">
+      style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:15px;">
       <div>
-        <h3 style="color:var(--accent2); margin-bottom:10px; font-size: 1.6rem;">🤖 Yunanca AI Konuşma Partneri</h3>
+        <h2 class="page-title">AI Sohbet</h2>
         <p style="color:var(--text-dim); margin-bottom:0; font-size:1rem;">Mikrofonu açın ve Yunanca pratik yapın.
           Hatalarınız düzeltilecek ve doğal bir sohbet akışı sağlanacaktır.</p>
       </div>
@@ -902,7 +896,7 @@
       <div style="display: flex; gap: 10px;">
         <input type="password" id="ai-api-key" class="auth-input" style="margin-bottom:0; width: 150px;"
           placeholder="Gemini/OpenAI Key">
-        <button class="main-btn" style="background:var(--accent2);" onclick="startAIChat()">Sohbeti Başlat</button>
+        <button class="main-btn" onclick="startAIChat()">Sohbeti Başlat</button>
       </div>
     </div>
 
@@ -916,14 +910,13 @@
     <div id="chat-input-row"
       style="display: flex; gap: 10px; align-items: center; background: var(--surface); padding: 15px; border-radius: 12px; border: 1px solid var(--border);">
       <button id="mic-btn" class="main-btn"
-        style="border-radius: 50%; width: 55px; height: 55px; font-size: 1.5rem; background: var(--error); transition: all 0.3s ease;"
-        onclick="toggleMicrophone()" title="Bas ve Konuş">🎤</button>
+        onclick="toggleMicrophone()" title="Konuşarak yaz" aria-label="Konuşarak yaz"><svg class="ic" aria-hidden="true"><use href="#i-mic"></use></svg></button>
 
       <input type="text" id="chat-text-input" class="auth-input" style="flex: 1; margin-bottom: 0; padding: 15px;"
         placeholder="Veya mesajınızı Yunanca olarak buraya yazın..."
         onkeydown="if(event.key==='Enter') sendChatMessage()">
 
-      <button class="main-btn" style="padding: 15px 25px;" onclick="sendChatMessage()">Gönder ➔</button>
+      <button class="main-btn" style="padding: 15px 25px;" onclick="sendChatMessage()">Gönder</button>
     </div>
   </div>
 
@@ -934,16 +927,15 @@
 
     <!-- Giriş yapılmamış -->
     <div id="kurs-login-prompt" style="display:none; text-align:center; padding:60px 20px;">
-      <div style="font-size:4rem; margin-bottom:15px;">🔒</div>
-      <h3 style="color:var(--accent); margin-bottom:10px;">Kurs Paneline Erişim</h3>
+            <h3 style="color:var(--accent); margin-bottom:10px;">Kurs Paneline Erişim</h3>
       <p style="color:var(--text-dim); margin-bottom:25px;">Bu bölümü kullanmak için giriş yapmanız gerekiyor.</p>
       <button class="main-btn" style="padding:14px 35px;" onclick="showAuthModal()">Giriş Yap</button>
     </div>
 
     <!-- ÖĞRETMEN GÖRÜNÜMÜ -->
     <div id="kurs-teacher-view" style="display:none;">
-      <div class="video-setup-box" style="border-color:var(--accent);">
-        <h3 style="color:var(--accent); font-size:1.6rem; margin-bottom:5px;">🎓 Öğretmen Paneli</h3>
+      <div class="video-setup-box">
+        <h2 class="page-title">Öğretmen Paneli</h2>
         <p style="color:var(--text-dim); margin-bottom:0;">Sınıflarınızı yönetin, ödev atayın ve öğrenci ilerlemesini takip edin.</p>
         <p style="color:var(--text-dim); margin-top:10px; font-size:0.9rem;">Sınıfa yalnızca yöneticinin <strong>«Öğrenci»</strong> rolü verdiği üyeler eklenebilir; diğer üyeler bu listede görünmez.</p>
       </div>
@@ -1075,12 +1067,12 @@
 
     <!-- ÖĞRENCİ GÖRÜNÜMÜ -->
     <div id="kurs-student-view" style="display:none;">
-      <div class="video-setup-box" style="border-color:var(--accent2);">
-        <h3 style="color:var(--accent2); font-size:1.6rem; margin-bottom:5px;">📚 Ödevlerim</h3>
+      <div class="video-setup-box">
+        <h2 class="page-title">Ödevlerim</h2>
         <p style="color:var(--text-dim); margin-bottom:0;">Öğretmeninizin atadığı ödevleri tamamlayın.</p>
       </div>
       <div id="kurs-student-messages-panel" style="margin-top:16px;">
-        <div class="video-setup-box" style="border-color:var(--accent);">
+        <div class="video-setup-box">
           <h4 style="color:var(--accent); margin-bottom:8px;">💬 Öğretmeninizle mesaj</h4>
           <p style="color:var(--text-dim); font-size:0.9rem; margin-bottom:12px;">Sınıfınızdaki veya size ödev veren öğretmenlere yazın; bildirim e-postası için profilinizde e-posta tanımlı olmalıdır.</p>
           <label style="color:var(--text-dim); font-size:0.85rem;">Öğretmen</label>
@@ -1137,25 +1129,13 @@
   </div>
 
   <div class="app-utility-bar">
-    <div class="tts-panel" id="main-tts-panel" style="flex:1; min-width:250px; margin-top:0;">
-      <div class="panel-info"><strong>🔊 </strong>
-        <p></p>
-      </div>
-      <div class="tts-controls">
-        <div class="tts-speed-control"><input type="range" id="tts-speed" min="0.5" max="1.5" step="0.1" value="0.85"
-            oninput="updateSpeedLabel()"><span class="tts-speed-label" id="tts-speed-label">0.85x</span></div>
-        <div id="tts-status">
-          <div class="tts-pulse"></div><span id="tts-status-text"></span>
-        </div>
-      </div>
+    <div class="tts-panel" id="main-tts-panel">
+      <label for="tts-speed"><svg class="ic" aria-hidden="true"><use href="#i-volume"></use></svg> Okuma hızı</label>
+      <input type="range" id="tts-speed" min="0.5" max="1.5" step="0.05" value="0.85" oninput="updateSpeedLabel()">
+      <span class="tts-speed-label" id="tts-speed-label">0.85x</span>
+      <span id="tts-status" role="status"><span class="tts-pulse"></span><span id="tts-status-text"></span></span>
     </div>
-
-    <div class="cloud-sync-panel" id="main-sync-panel" style="display:none; flex:1; min-width:2px; margin-top:0;">
-      <div class="panel-info"><strong>☁️ </strong>
-        <p></p>
-      </div>
-      <div style="font-size:1.5rem;">✅</div>
-    </div>
+    <div class="cloud-sync-panel" id="main-sync-panel" style="display:none;"><svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg> İlerlemeniz hesabınıza kaydediliyor</div>
   </div>
 
   </main>
@@ -1164,13 +1144,12 @@
   <div id="wpop">
     <div class="wpop-header">
       <div class="wpop-title-row">
-        <h2 id="wp-gr"></h2><button class="popup-speak-btn" id="popup-speak-btn" onclick="speakCurrentWord()">🔊 <span
-            class="speak-label">Dinle</span></button>
+        <h2 id="wp-gr"></h2><button class="popup-speak-btn" id="popup-speak-btn" onclick="speakCurrentWord()"><svg class="ic" aria-hidden="true"><use href="#i-volume"></use></svg> <span class="speak-label">Dinle</span></button>
       </div>
-      <button class="close-pop-btn" onclick="closePopup()">✕</button>
+      <button class="close-pop-btn" aria-label="Kapat" onclick="closePopup()"><svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg></button>
     </div>
     <div id="wp-phonetic"></div>
-    <input type="text" id="wp-mean-input" placeholder="Anlamı aranıyor...">
+    <input type="text" id="wp-mean-input" aria-label="Türkçe anlamı" placeholder="Çeviri aranıyor...">
     <div id="wp-context-box"></div>
     <div id="wp-sentence-translate" class="wp-sentence-translate" hidden></div>
     <div id="popup-guest-msg"
@@ -1181,34 +1160,34 @@
         yapın</button>
     </div>
     <div class="deck-tools">
-      <div class="deck-tools-row"><label>Hangi Desteye Eklensin?</label><button onclick="createNewDeck()">+ Yeni
-          Deste</button></div>
+      <div class="deck-tools-row"><label>Deste</label><button onclick="createNewDeck()">Yeni deste</button></div>
       <select id="wp-deck-select"></select>
     </div>
     <div class="action-buttons">
-      <button class="action-btn-primary" onclick="saveWordToDeck()">DESTEYE EKLE</button>
-      <button class="action-btn-secondary" onclick="toggleHighlightWord()" title="Metin içinde vurgula">🖊</button>
-      <button class="action-btn-translate-ctx" onclick="translateFullContext()" title="Cümlenin tamamını çevir">🌐
-        Cümlenin Tamamını Çevir</button>
+      <button class="action-btn-primary" onclick="saveWordToDeck()">Desteye ekle</button>
+      <button class="action-btn-secondary" onclick="toggleHighlightWord()" title="Metin içinde vurgula">Vurgula</button>
+      <button class="action-btn-translate-ctx" onclick="translateFullContext()" title="Cümlenin tamamını çevir">Cümlenin tamamını çevir</button>
     </div>
   </div>
 
   <div id="toast"></div>
 
   <script src="js/sinavlar-data.js?v=20260421b"></script>
-  <script src="js/utils/practiceData.js?v=20260421b"></script>
-  <script src="js/utils/helpers.js?v=20260421b"></script>
-  <script src="js/utils/api.js?v=20260424a"></script>
-  <script src="js/components/menu.js?v=20260428b"></script>
-  <script src="js/components/modal.js?v=20260424a"></script>
-  <script src="js/components/slider.js?v=20260421b"></script>
-  <script src="js/pages/login.js?v=20260424a"></script>
-  <script src="js/pages/home.js?v=20260428d"></script>
+  <script src="js/utils/practiceData.js?v=20261222b"></script>
+  <script src="js/utils/metinBasliklari.js?v=20261222b"></script>
+  <script src="js/utils/helpers.js?v=20261222b"></script>
+  <script src="js/utils/api.js?v=20261222b"></script>
+  <script src="js/components/menu.js?v=20261222b"></script>
+  <script src="js/components/modal.js?v=20261222b"></script>
+  <script src="js/components/slider.js?v=20261222b"></script>
+  <script src="js/pages/login.js?v=20261222b"></script>
+  <script src="js/pages/home.js?v=20261222b"></script>
   
-  <script src="js/pages/chat.js?v=20260421b"></script>
-  <script src="js/pages/kurs.js?v=20260421b"></script>
+  <script src="js/pages/chat.js?v=20261222b"></script>
+  <script src="js/pages/kurs.js?v=20261222b"></script>
 
-  <script src="js/main.js?v=20260423a"></script>
+  <script src="js/pages/review.js?v=20261222b"></script>
+  <script src="js/main.js?v=20261222b"></script>
 
 
 </body>

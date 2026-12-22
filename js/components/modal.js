@@ -194,26 +194,6 @@ window.openKursContentStudio = function () {
 function closeAdminModal() { document.getElementById('admin-modal').style.display = 'none'; }
 
 // Diğer modal fonksiyonları (triggerWordPopup, openAnnouncementsModal vb.) aynı kalabilir...
-function openAnnouncementsModal() {
-  const listContainer = document.getElementById('announcement-list');
-  if (dbAnnouncements.length === 0) {
-      listContainer.innerHTML = '<p style="text-align:center; color:var(--text-dim); margin-top:30px;">Henüz bir duyuru bulunmuyor.</p>';
-  } else {
-      listContainer.innerHTML = dbAnnouncements.map(a => `
-          <div class="announcement-item">
-              <div class="announcement-date">${a.date}</div>
-              <div style="color:var(--text); line-height:1.5;">${a.text}</div>
-          </div>
-      `).join('');
-  }
-  document.getElementById('announcement-modal').style.display = 'flex';
-  if (dbAnnouncements.length > 0 && currentUsername) {
-      if (!dbUserData[currentUsername]) dbUserData[currentUsername] = {};
-      dbUserData[currentUsername].lastReadAnnouncementsTime = dbAnnouncements[0].id;
-      syncCloudData(); updateBellIcon();
-  }
-}
-
 if (!window.__popupPointerBindDone) {
   window.__popupPointerBindDone = true;
   window.__popupPointerDown = false;
@@ -223,7 +203,7 @@ if (!window.__popupPointerBindDone) {
   document.addEventListener("touchend", function () { window.__popupPointerDown = false; }, { passive: true });
 }
 
-function triggerWordPopup(event, word, contextSentence) {
+function triggerWordPopup(event, word, contextSentence, tokenEl) {
   if (window.__popupPointerDown) return;
   const selectedTextNow = String((window.getSelection && window.getSelection().toString()) || "").trim();
   // Kullanıcı metin seçerken tek kelime popup'ı açılmasın; seçim popup'ı ayrıca tetiklenir.
@@ -236,17 +216,19 @@ function triggerWordPopup(event, word, contextSentence) {
       (typeof navigator !== "undefined" && (navigator.maxTouchPoints || 0) > 0);
     const openDelayMs = isTouchLikeDevice ? 420 : 260;
     if (window.__popupOpenDelayTimer) clearTimeout(window.__popupOpenDelayTimer);
+    // Gecikme bittiğinde olay nesnesi kaybolur; vurgulama düğmesi için tıklanan kelimeyi sakla
+    const clicked = event.target && event.target.closest ? event.target.closest(".tok") : null;
     window.__popupOpenDelayTimer = setTimeout(function () {
       if (window.__popupPointerDown) return;
       const selectedLate = String((window.getSelection && window.getSelection().toString()) || "").trim();
       if (selectedLate.length >= 2) return;
-      triggerWordPopup(null, word, contextSentence);
+      triggerWordPopup(null, word, contextSentence, clicked);
     }, openDelayMs);
     return;
   }
 
   const isLoggedIn = !!currentUser;
-  activeTokenElement = (event && event.target && event.target.classList && event.target.classList.contains("tok")) ? event.target : null;
+  activeTokenElement = tokenEl || null;
   if (activeTokenElement) window.activeSelectionTokenElements = [activeTokenElement];
   activeWordString = word; activeContextSentence = contextSentence;
 
@@ -269,7 +251,7 @@ function triggerWordPopup(event, word, contextSentence) {
     if (idx > -1) { let s = Math.max(0, idx - 35); let e = Math.min(ctx.length, idx + word.length + 40); ctx = (s > 0 ? '... ' : '') + ctx.substring(s, e).trim() + (e < ctx.length ? ' ...' : ''); } 
     else { ctx = ctx.substring(0, 80) + '...'; }
   }
-  contextBox.textContent = ctx ? '"' + ctx + '"' : ''; meanInput.value = 'Çeviri aranıyor...';
+  contextBox.textContent = ctx ? '"' + ctx + '"' : ''; meanInput.value = ''; meanInput.placeholder = 'Çeviri aranıyor...';
   if (speakBtn) speakBtn.classList.remove('speaking');
 
   if (isLoggedIn) {
@@ -279,7 +261,12 @@ function triggerWordPopup(event, word, contextSentence) {
     if (deckTools) deckTools.style.display = 'none'; if (actionBtns) actionBtns.style.display = 'none'; if (guestMsg) guestMsg.style.display = 'block';
   }
   popup.style.display = 'block';
-  getSmartTranslation(word, contextSentence).then(function(trans) { meanInput.value = trans || '—'; }).catch(function() { meanInput.value = 'Çeviri alınamadı'; });
+  // Yavaş gelen eski çeviri, sonradan açılan kelimenin anlamını ezmesin
+  const requestId = (window.__popupRequestId = (window.__popupRequestId || 0) + 1);
+  const setMeaning = function (text) { if (requestId !== window.__popupRequestId) return;
+    meanInput.placeholder = 'Anlamı buraya yazabilirsiniz';
+    if (!meanInput.value) meanInput.value = text; };
+  getSmartTranslation(word, contextSentence).then(function(trans) { setMeaning(trans || ''); }).catch(function() { setMeaning(''); });
 }
 
 function closePopup() { document.getElementById('wpop').style.display = "none"; stopSpeech(); }

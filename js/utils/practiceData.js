@@ -17,4 +17,5 @@ const DEFAULT_PRACTICES = [
 ];
 
 // YENİ: Veriyi LocalStorage'dan al, yoksa varsayılanı kullan ve 'let' yap ki güncelleyebilelim.
-let PRACTICE_CATALOG = JSON.parse(localStorage.getItem('y_practices_db')) || DEFAULT_PRACTICES;
+let PRACTICE_CATALOG;
+try { PRACTICE_CATALOG = JSON.parse(localStorage.getItem('y_practices_db')) || DEFAULT_PRACTICES; } catch (e) { PRACTICE_CATALOG = DEFAULT_PRACTICES; }

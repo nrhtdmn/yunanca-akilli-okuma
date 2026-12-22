@@ -49,63 +49,6 @@ function normalizeReadingHighlightStore(store) {
   return out;
 }
 
-function populateDeckSelects() {
-  // Desteleri al ve HTML seçeneklerine çevir
-  const optionsHtml = Object.keys(userDecks)
-    .map(
-      (deckName) =>
-        `<option value="${deckName}">${deckName} (${userDecks[deckName].length} kelime)</option>`,
-    )
-    .join("");
-
-  // 1. Sözlük Popup içindeki menü
-  const popSelect = document.getElementById("wp-deck-select");
-  if (popSelect) {
-    popSelect.innerHTML = optionsHtml;
-    popSelect.value = lastActiveDeck || "Genel Kelimeler";
-  }
-
-  // 2. Quiz sekmesindeki menü
-  const quizSelect = document.getElementById("quiz-deck-select");
-  if (quizSelect) quizSelect.innerHTML = optionsHtml;
-
-  // 3. Okuma Panelindeki Deste Görünümü Menüsü (Sorun yaşadığınız yer)
-  const viewSelect = document.getElementById("deck-view-select");
-  if (viewSelect) {
-    // Mevcut seçili değeri hafızada tut
-    let currentVal = viewSelect.value || lastActiveDeck || "Genel Kelimeler";
-
-    // Seçenekleri içine bas
-    viewSelect.innerHTML =
-      `<option value="all">Tüm Desteler</option>` + optionsHtml;
-
-    // Seçili olanı tekrar ayarla (Eğer silinmişse Genel Kelimeler'e dön)
-    if (currentVal === "all" || userDecks[currentVal]) {
-      viewSelect.value = currentVal;
-    } else {
-      viewSelect.value = "Genel Kelimeler";
-    }
-  }
-}
-
-function deleteDeckEntirely(event, deckName) {
-  if (event) event.stopPropagation();
-  if (
-    confirm(`"${deckName}" destesini tamamen silmek istediğinize emin misiniz?`)
-  ) {
-    delete userDecks[deckName];
-    if (lastActiveDeck === deckName) lastActiveDeck = "Genel Kelimeler";
-
-    const viewSelect = document.getElementById("deck-view-select");
-    if (viewSelect && viewSelect.value === deckName) viewSelect.value = "all";
-
-    syncCloudData();
-    populateDeckSelects();
-    renderDecksAccordion();
-    showToastMessage(`🗑️ Deste başarıyla silindi.`);
-  }
-}
-
 function loadUserData() {
   if (!currentUsername) return;
   if (!dbUserData[currentUsername]) {
@@ -146,12 +89,13 @@ function loadUserData() {
 function updateUserUI() {
   const headerArea = document.getElementById("user-header-area");
   if (!currentUser) {
-    headerArea.innerHTML = `<button class="auth-action-btn" onclick="showAuthModal(true)">Giriş Yap / Kayıt Ol</button>`;
+    headerArea.innerHTML = `<button class="auth-action-btn" onclick="showAuthModal(true)">Giriş yap</button>`;
     document.getElementById("main-sync-panel").style.display = "none";
+    if (typeof window.renderTodayStrip === "function") window.renderTodayStrip();
     return;
   }
 
-  let badges = `<button class="bell-btn" onclick="openAnnouncementsModal()" title="Duyurular">🔔<span class="bell-badge" id="bell-badge">0</span></button>`;
+  let badges = `<button class="bell-btn icon-btn" onclick="openAnnouncementsModal()" title="Duyurular" aria-label="Duyurular">${icon("bell")}<span class="bell-badge" id="bell-badge">0</span></button>`;
 
   const headerLabel =
     (currentUser.displayName && String(currentUser.displayName).trim()) ||
@@ -159,25 +103,26 @@ function updateUserUI() {
   const headerShort =
     headerLabel.length > 28 ? headerLabel.slice(0, 26) + "…" : headerLabel;
   // YENİ: Kullanıcı rozeti artık tıklanabilir ve Profili açıyor
-  badges += `<div class="user-badge" onclick="openProfileModal()" title="${(currentUsername || "").replace(/"/g, "&quot;")}">👤 ${headerShort}`;
+  badges += `<button type="button" class="user-badge" onclick="openProfileModal()" title="${escHtml(currentUsername)}">${icon("user")}<span class="user-badge-name">${escHtml(headerShort)}</span>`;
 
   if (currentUser.role === "admin")
-    badges += `<span class="premium-badge" style="background:#f87171; color:#fff;">ADMİN</span>`;
+    badges += `<span class="premium-badge" data-role="admin">Yönetici</span>`;
   else if (currentUser.role === "teacher")
-    badges += `<span class="premium-badge" style="background:#2563eb; color:#fff;">ÖĞRETMEN</span>`;
+    badges += `<span class="premium-badge" data-role="teacher">Öğretmen</span>`;
   else if (currentUser.role === "student")
-    badges += `<span class="premium-badge" style="background:#15803d; color:#fff;">ÖĞRENCİ</span>`;
+    badges += `<span class="premium-badge" data-role="student">Öğrenci</span>`;
   else
-    badges += `<span class="premium-badge">ÜYE</span>`;
+    badges += "";
 
-  badges += `</div>`; // user-badge div'i kapandı
+  badges += `</button>`;
 
   if (currentUser.role === "admin")
-    badges += `<button class="admin-btn" onclick="openAdminPanel()">⚙️ Yönetim Paneli</button>`;
+    badges += `<button class="admin-btn" onclick="openAdminPanel()">Yönetim</button>`;
 
   headerArea.innerHTML = badges;
-  document.getElementById("main-sync-panel").style.display = "flex";
+  document.getElementById("main-sync-panel").style.display = "inline-flex";
   updateBellIcon();
+  if (typeof window.renderTodayStrip === "function") window.renderTodayStrip();
 }
 
 // YENİ FONKSİYON: Gelişmiş Profili Açma ve İstatistik Hesaplama
@@ -256,6 +201,20 @@ window.saveProfileContact = function () {
   saveDb();
   showToastMessage("Bildirim ayarları kaydedildi.");
 };
+
+// Aynı hesap başka sekmede de açıksa oradaki kaydı al; yoksa bu sekmenin eski verisi üzerine yazıp siliyordu
+window.addEventListener("storage", function (e) {
+  if (e.key !== "y_userdata_db" || !e.newValue || !currentUsername) return;
+  try {
+    const row = JSON.parse(e.newValue)[currentUsername];
+    if (!row) return;
+    dbUserData[currentUsername] = row;
+    window.dbUserData = dbUserData;
+    loadUserData();
+  } catch (err) {
+    console.error("Sekmeler arası veri okunamadı:", err);
+  }
+});
 
 function finishInit() {
   try { initTTS(); } catch(e) { console.error('initTTS hatası:', e); }
@@ -500,113 +459,61 @@ function deleteUserAnnouncement(annId) {
   showToastMessage("Duyuru silindi.");
 }
 
-// Seviye kutucuklarına tıklandığında altındaki içerikleri açıp kapatacak yardımcı fonksiyon
-window.toggleLevelFolder = function (safeLevel) {
-  const targetFolder = document.getElementById("folder-" + safeLevel);
+/* === OKUMA KÜTÜPHANESİ === */
+const LIBRARY_LEVEL_KEY = "y_library_level";
 
-  // Eğer tıklanan kutucuğun içeriği zaten açıksa, sadece onu kapat
-  if (targetFolder.style.display === "block") {
-    targetFolder.style.display = "none";
-    return;
-  }
-
-  // Önce ekrandaki açık olan tüm klasörleri gizle
-  document.querySelectorAll(".level-folder-content").forEach((folder) => {
-    folder.style.display = "none";
-  });
-
-  // Sadece tıklanan seviyenin klasörünü aç
-  targetFolder.style.display = "block";
+window.setLibraryLevel = function (level) {
+  try { localStorage.setItem(LIBRARY_LEVEL_KEY, level); } catch (e) {}
+  renderTextLibrary();
 };
 
-/* === READ KATALOĞU === */
 function renderTextLibrary() {
-  const container = document.getElementById("panel-library");
-  let html = `<div style="text-align:center; margin-bottom:25px;">
-                <h3 style="color:var(--accent); font-size: 1.6rem; margin-bottom:5px;">📚 Okuma Kütüphanesi</h3>
-                <p style="color:var(--text-dim); font-size:0.95rem;">Önce seviye kutucuğuna tıklayın, ardından açılan menüden metninizi seçin.</p>
-              </div>`;
-  html += `<div style="margin-bottom:18px; background:var(--surface-alt); border:1px solid var(--border); border-radius:10px; padding:14px;">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
-      <strong style="color:var(--accent2);">💾 Kaydedilen Çalışmalarım</strong>
-      <button class="secondary-btn" style="padding:8px 12px; font-size:0.85rem;" onclick="renderSavedReadingWorks()">Yenile</button>
+  const container = document.getElementById("library-content");
+  if (!container) return;
+  const levels = LEVELS.filter((l) => METIN_KATALOGU.some((t) => t.level === l));
+  let active = localStorage.getItem(LIBRARY_LEVEL_KEY);
+  if (!levels.includes(active)) active = levels[0];
+
+  const texts = METIN_KATALOGU.filter((t) => t.level === active);
+  const doneCount = texts.filter((t) => isLibraryCatalogTextDone(t.id)).length;
+
+  container.innerHTML = `
+    <div class="lib-head">
+      <div class="level-switch" role="group" aria-label="Seviye">
+        ${levels
+          .map((l) => `<button type="button" class="${l === active ? "active" : ""}" aria-pressed="${l === active}" onclick="setLibraryLevel('${l}')">${l}</button>`)
+          .join("")}
+      </div>
+      <p class="lib-progress">${doneCount} / ${texts.length} metin tamamlandı</p>
     </div>
-    <div id="saved-reading-works" style="margin-top:10px;"></div>
-  </div>`;
-
-  // ANA GRID BAŞLIYOR (Seviyeler ve alt menüler aynı döşemenin içinde olacak)
-  html += `<div class="text-grid" style="margin-bottom: 20px; align-items: start;">`;
-
-  LEVELS.forEach((level) => {
-    const textsInLevel = METIN_KATALOGU.filter((t) => t.level === level);
-    if (textsInLevel.length > 0) {
-      const safeLevel = level.replace(/[^a-zA-Z0-9]/g, "_");
-
-      // 1. KISIM: Seviye Kutucuğu
-      html += `
-        <div class="text-card" onclick="toggleLevelFolder('${safeLevel}')" style="text-align: center; border: 2px solid var(--accent); background: rgba(79, 142, 247, 0.05); padding: 20px; cursor: pointer;">
-          <div style="font-size: 2.5rem; margin-bottom: 10px;">🎓</div>
-          <div class="text-card-title" style="font-size: 1.3rem; margin-bottom: 5px;">${level} Seviyesi</div>
-          <div style="color: var(--text-dim); font-size: 0.9rem;">${textsInLevel.length} Okuma Parçası ➔</div>
-        </div>`;
-
-      // 2. KISIM: Alt Menü İçeriği (grid-column: 1 / -1 sayesinde bulunduğu satırda tam genişlik kaplar)
-      html += `
-      <div id="folder-${safeLevel}" class="level-folder-content" style="display: none; grid-column: 1 / -1; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; animation: fadeIn 0.3s ease; box-shadow: var(--shadow);">
-        <div style="display:flex; justify-content:space-between; align-items:center; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin-bottom: 20px;">
-            <h4 style="color:var(--accent); font-size: 1.2rem; margin:0;">📂 ${level} Metinleri</h4>
-            <button class="secondary-btn" onclick="toggleLevelFolder('${safeLevel}')" style="padding: 5px 10px; font-size: 0.85rem; border-color: var(--error); color: var(--error);">✕ Kapat</button>
-        </div>`;
-
-      const categories = [...new Set(textsInLevel.map((t) => t.category))];
-      categories.forEach((cat) => {
-        const textsInCat = textsInLevel.filter((t) => t.category === cat);
-
-        // Varsa kategori başlığı (Örn: Günlük Yaşam)
-        if (cat) {
-          html += `<div style="color:var(--text-dim); margin: 0 0 10px 5px; font-weight: bold; font-size: 0.95rem;">🏷️ ${cat}</div>`;
-        }
-
-        // O seviyedeki metinleri kendi içindeki KUTUCUKLAR (grid) olarak listeliyoruz
-        html += `<div class="text-grid" style="margin-bottom: 25px;">`;
-        textsInCat.forEach((item) => {
-          const done = typeof isLibraryCatalogTextDone === "function" && isLibraryCatalogTextDone(item.id);
-          const cardClass = done ? "text-card text-card--reading-done" : "text-card";
-          const tick = done ? '<span class="reading-done-badge" title="Tamamlandı olarak işaretlediniz">✓</span>' : "";
-          const playLine = done ? "📖 Tekrar aç ➔" : "📖 Oku ➔";
-          html += `
-            <div class="${cardClass}" onclick="openSampleText('${item.id}')">
-              <div class="text-card-title">${item.title}${tick}</div>
-              <div class="text-card-play">${playLine}</div>
-            </div>`;
-        });
-        html += `</div>`;
-      });
-
-      html += `</div>`; // Alt menü klasörünü kapatıyoruz
-    }
-  });
-
-  html += `</div>`; // Ana grid'i kapatıyoruz
-  container.innerHTML = html;
-  if (typeof renderSavedReadingWorks === "function") renderSavedReadingWorks();
+    <ol class="text-list">
+      ${texts
+        .map((t) => {
+          const done = isLibraryCatalogTextDone(t.id);
+          return `<li><button type="button" class="text-row${done ? " is-done" : ""}" onclick="openSampleText('${jsAttr(t.id)}')">
+            <span class="text-row-no">${done ? icon("check") : t.no}</span>
+            <span class="text-row-title" lang="el">${escHtml(t.title)}</span>
+            <span class="text-row-meta">${t.words ? t.words + " kelime" : ""}${done ? '<span class="sr-only"> (tamamlandı)</span>' : ""}</span>
+          </button></li>`;
+        })
+        .join("")}
+    </ol>`;
 }
+
 async function openSampleText(id) {
   if (!requireAuth(1)) return;
-  showToastMessage("⏳ Metin yükleniyor...");
-  try {
-    const res = await fetch(`ornek-metinler/${id}.txt`);
+    try {
+    const res = await fetch(sampleTextPath(id));
     if (!res.ok)
-      throw new Error(`'ornek-metinler/${id}.txt' dosyası bulunamadı.`);
+      throw new Error(`Metin dosyası bulunamadı (${sampleTextPath(id)}).`);
     const text = await res.text();
     document.getElementById("input-text").value = text;
     currentReadingWorkMeta = {
       sourceType: "sample",
       sourceId: id,
-      title: `Örnek Metin: ${id}`,
+      title: (METIN_KATALOGU.find((t) => t.id === id) || {}).title || id,
     };
     processAndRenderText();
-    showToastMessage("✅ Metin başarıyla yüklendi!");
   } catch (e) {
     showToastMessage("❌ Hata: " + e.message);
   }
@@ -822,7 +729,7 @@ function setReaderInkUiState() {
   const hint = document.getElementById("reader-ink-hint");
   const controlsWrap = document.querySelector(".reader-toolbar-right");
   if (toggleBtn) {
-    toggleBtn.textContent = readerInkMode ? "✋ Okuma Modu" : "✏️ Kalem Modu";
+    toggleBtn.innerHTML = readerInkMode ? icon("book") + " Okumaya dön" : icon("pencil") + " Kalem";
     toggleBtn.classList.toggle("reader-completion-btn--done", readerInkMode);
   }
   if (penBtn) {
@@ -855,11 +762,11 @@ function setReaderInkUiState() {
   if (stylusBtn) {
     stylusBtn.style.display = readerInkMode ? "inline-flex" : "none";
     stylusBtn.classList.toggle("reader-completion-btn--done", !!readerInkStylusOnly);
-    stylusBtn.textContent = readerInkStylusOnly ? "🖊️" : "👆";
+    stylusBtn.textContent = readerInkStylusOnly ? "Parmak: kapalı" : "Parmak: açık";
   }
   if (collapseBtn) {
     collapseBtn.style.display = readerInkMode ? "inline-flex" : "none";
-    collapseBtn.textContent = readerInkControlsCollapsed ? "⬇️" : "⬆️";
+    collapseBtn.textContent = readerInkControlsCollapsed ? "Araçları göster" : "Gizle";
   }
   if (presetRed) {
     presetRed.style.display = readerInkMode ? "inline-flex" : "none";
@@ -879,13 +786,6 @@ function setReaderInkUiState() {
     readerInkCanvas.style.cursor = readerInkMode ? (readerInkTool === "eraser" ? "cell" : "crosshair") : "default";
   }
   if (controlsWrap) {
-    controlsWrap.querySelectorAll("button").forEach((el) => {
-      if (el.classList && (el.classList.contains("toolbar-btn") || el.classList.contains("secondary-btn"))) {
-        el.style.padding = "4px 6px";
-        el.style.minWidth = "32px";
-        el.style.height = "32px";
-      }
-    });
     controlsWrap.querySelectorAll("[data-ink-role='main']").forEach((el) => {
       el.style.display = readerInkMode ? "none" : "";
     });
@@ -950,7 +850,7 @@ function setupReaderInkCanvas(rawText) {
   };
   canvas.onpointerdown = function (e) {
     if (!readerInkMode) return;
-    if (readerInkStylusOnly && e.pointerType !== "pen") return;
+    if (readerInkStylusOnly && e.pointerType === "touch") return;
     readerInkPointerDown = true;
     readerInkLastPoint = getPos(e);
     pushReaderInkHistorySnapshot();
@@ -959,7 +859,7 @@ function setupReaderInkCanvas(rawText) {
   };
   canvas.onpointermove = function (e) {
     if (!readerInkMode || !readerInkPointerDown || !readerInkCtx) return;
-    if (readerInkStylusOnly && e.pointerType !== "pen") return;
+    if (readerInkStylusOnly && e.pointerType === "touch") return;
     const p = getPos(e);
     readerInkCtx.beginPath();
     readerInkCtx.globalCompositeOperation = readerInkTool === "eraser" ? "destination-out" : "source-over";
@@ -1474,7 +1374,7 @@ window.refreshReadingCompletionUI = function () {
   const done = !!(key && isReadingCompletionKeyDone(key));
   if (markBtn) {
     markBtn.classList.toggle("reader-completion-btn--done", done);
-    markBtn.textContent = done ? "✓ Tamamlandı" : "✅ Bitirdim";
+    markBtn.innerHTML = icon("check") + (done ? " Tamamlandı" : " Bitirdim");
     markBtn.title = done
       ? "Bu metin zaten tamamlandı."
       : "Bitirdiğiniz metni işaretleyin; okuma listesinde tik görünür (tüm cihazlarda)";
@@ -1855,7 +1755,7 @@ function processAndRenderText() {
   const completionKey = readingCompletionKey(currentReadingWorkMeta, rawText);
   const completionDone = completionKey && isReadingCompletionKeyDone(completionKey);
   const completionBtnClass = completionDone ? "toolbar-btn reader-completion-btn--done" : "toolbar-btn";
-  const completionLabel = completionDone ? "✓ Tamamlandı" : "✅ Bitirdim";
+  const completionLabel = completionDone ? "Tamamlandı" : "Bitirdim";
   const completionTitle = completionDone
     ? "Bu metin zaten tamamlandı."
     : "Bitirdiğiniz metni işaretleyin; okuma listesinde tik görünür (tüm cihazlarda)";
@@ -1864,41 +1764,57 @@ function processAndRenderText() {
 
   const toolbar = document.createElement("div");
   toolbar.className = "reader-toolbar";
+  const readerTitle = (currentReadingWorkMeta && currentReadingWorkMeta.title) || "Kendi metnim";
+  const tool = (id, action, title, label, extra = "") =>
+    `<button type="button" class="toolbar-btn" data-ink-role="tool" id="${id}" onclick="${action}" title="${title}" aria-label="${title}" ${extra}>${label}</button>`;
   toolbar.innerHTML = `
-    <div class="reader-toolbar-left">📖 Kelimeye tıkla → çeviri + telaffuz</div>
+    <div class="reader-toolbar-top">
+      <div>
+        <h2 class="reader-title" lang="el">${escHtml(readerTitle)}</h2>
+        <p class="reader-hint">Anlamını görmek için kelimeye dokunun.</p>
+      </div>
+      <button type="button" class="icon-btn" onclick="clearReader()" title="Metni kapat" aria-label="Metni kapat">${icon("x")}</button>
+    </div>
     <div class="reader-toolbar-right">
-      <button class="toolbar-btn tts-toolbar-btn" data-ink-role="main" onclick="speakAllText()" title="Tüm metni sesli oku">🔊</button>
-      <button class="toolbar-btn tts-toolbar-btn" data-ink-role="main" onclick="togglePauseSpeech()" title="Duraklat/Devam Et">⏸️</button>
-      <button class="toolbar-btn" data-ink-role="main" onclick="stopSpeech()" title="Seslendirmeyi durdur">⏹️</button>
-      <button class="toolbar-btn" data-ink-role="main" onclick="adjustReaderFontSize(-0.1)" title="Yazıyı küçült">A-</button>
-      <button class="toolbar-btn" data-ink-role="main" onclick="adjustReaderFontSize(0.1)" title="Yazıyı büyüt">A+</button>
-      <button class="toolbar-btn" data-ink-role="main" onclick="goToGrammarForCurrentReadingText()" title="Metni analiz edip uygun konu anlatımına git">🧠</button>
-      <button class="toolbar-btn" data-ink-role="tool" id="reader-ink-toggle-btn" onclick="toggleReaderInkMode()" title="Kalem modunu aç/kapat">✏️</button>
-      <button class="toolbar-btn" data-ink-role="tool" id="reader-ink-collapse-btn" onclick="toggleReaderInkControlsCollapsed()" style="display:none;" title="Araçları gizle/aç">⬆️</button>
-      <button class="toolbar-btn" data-ink-role="tool" id="reader-ink-pen-btn" onclick="setReaderInkTool('pen')" style="display:none;" title="Kalem">🖊️</button>
-      <button class="toolbar-btn" data-ink-role="tool" id="reader-ink-marker-btn" onclick="setReaderInkTool('marker')" style="display:none;" title="Fosforlu">🖍️</button>
-      <button class="toolbar-btn" data-ink-role="tool" id="reader-ink-eraser-btn" onclick="setReaderInkTool('eraser')" style="display:none;" title="Silgi">🩹</button>
-      <button class="toolbar-btn" data-ink-role="tool" id="reader-ink-preset-red" onclick="setReaderInkPresetColor('#ef4444')" style="display:none;" title="Kırmızı">🔴</button>
-      <button class="toolbar-btn" data-ink-role="tool" id="reader-ink-preset-blue" onclick="setReaderInkPresetColor('#2563eb')" style="display:none;" title="Mavi">🔵</button>
-      <button class="toolbar-btn" data-ink-role="tool" id="reader-ink-preset-green" onclick="setReaderInkPresetColor('#16a34a')" style="display:none;" title="Yeşil">🟢</button>
-      <input id="reader-ink-color" data-ink-role="tool" type="color" style="display:none; width:34px; height:30px; padding:0; border:1px solid var(--border); border-radius:6px; background:transparent;" onchange="setReaderInkColor(this.value)" title="Renk">
-      <input id="reader-ink-size" data-ink-role="tool" type="range" min="1" max="24" step="0.2" style="display:none; width:90px;" onchange="setReaderInkSize(this.value)" title="Kalınlık">
-      <input id="reader-ink-marker-alpha" data-ink-role="tool" type="range" min="0.05" max="0.45" step="0.01" style="display:none; width:90px;" onchange="setReaderInkMarkerAlpha(this.value)" title="Fosfor şeffaflık">
-      <button class="toolbar-btn" data-ink-role="tool" id="reader-ink-stylus-btn" onclick="toggleReaderInkStylusOnly()" style="display:none;" title="Parmak/Kalem modu">🖊️</button>
-      <button class="toolbar-btn" data-ink-role="tool" id="reader-ink-undo-btn" onclick="undoReaderInk()" style="display:none;" title="Geri al">↶</button>
-      <button class="toolbar-btn" data-ink-role="tool" id="reader-ink-redo-btn" onclick="redoReaderInk()" style="display:none;" title="İleri al">↷</button>
-      <button class="toolbar-btn" data-ink-role="tool" onclick="clearReaderInk()" title="Bu metindeki çizimleri temizle">🧽</button>
-      <button class="toolbar-btn" data-ink-role="tool" id="reader-ink-export-png-btn" onclick="exportReaderInkImage('png')" title="PNG dışa aktar">🖼️</button>
-      <button class="toolbar-btn" data-ink-role="tool" id="reader-ink-export-pdf-btn" onclick="exportReaderInkPdf()" title="PDF dışa aktar">📄</button>
-      <span id="reader-ink-hint" data-ink-role="tool" style="display:none; color:var(--text-dim); font-size:0.8rem;">Kalem açık: metin tıklamaları geçici kapalı</span>
-      <button class="toolbar-btn" data-ink-role="main" onclick="toggleReaderNotesPanel()" title="Kelime/cümle notlarını aç">📝</button>
-      <button class="toolbar-btn" data-ink-role="main" onclick="toggleReaderNotebookPanel()" title="Serbest defter alanını aç">📓</button>
-      <button class="toolbar-btn" data-ink-role="main" onclick="persistCurrentReadingState()" title="Okuma değişikliklerini kalıcı kaydet">💾</button>
-      <button class="${completionBtnClass}" data-ink-role="main" id="reader-completion-mark-btn" onclick="markCurrentReadingCompleted()" title="${completionTitleAttr}">${completionDone ? "✅" : "☑️"}</button>
-      <button class="toolbar-btn" data-ink-role="main" id="reader-completion-clear-btn" onclick="clearCurrentReadingCompleted()" ${clearDisabledAttr} title="Tamamlandı işaretini kaldır">↩️</button>
-    <button class="secondary-btn" data-ink-role="main" onclick="clearReader()" style="border-color:var(--error); color:var(--error); margin-left: 5px;" title="Okuma alanını temizle">🗑️</button>
-
-      </div>`;
+      <span class="tool-group" data-ink-role="main">
+        <button type="button" class="toolbar-btn tts-toolbar-btn" onclick="speakAllText()" title="Tüm metni sesli oku">${icon("volume")} Dinle</button>
+        <button type="button" class="toolbar-btn" onclick="togglePauseSpeech()" title="Duraklat / devam et" aria-label="Duraklat veya devam et">${icon("pause")}</button>
+        <button type="button" class="toolbar-btn" onclick="stopSpeech()" title="Seslendirmeyi durdur" aria-label="Seslendirmeyi durdur">${icon("stop")}</button>
+      </span>
+      <span class="tool-group" data-ink-role="main">
+        <button type="button" class="toolbar-btn" onclick="adjustReaderFontSize(-0.1)" title="Yazıyı küçült" aria-label="Yazıyı küçült">A−</button>
+        <button type="button" class="toolbar-btn" onclick="adjustReaderFontSize(0.1)" title="Yazıyı büyüt" aria-label="Yazıyı büyüt">A+</button>
+      </span>
+      <span class="tool-group">
+        <button type="button" class="toolbar-btn" data-ink-role="tool" id="reader-ink-toggle-btn" onclick="toggleReaderInkMode()" title="Metnin üzerine çizim yap">${icon("pencil")} Kalem</button>
+        <button type="button" class="toolbar-btn" data-ink-role="main" onclick="toggleReaderNotesPanel()" title="Kelime ve cümle notları">${icon("note")} Notlar</button>
+        <button type="button" class="toolbar-btn" data-ink-role="main" onclick="toggleReaderNotebookPanel()" title="Serbest defter">${icon("book")} Defter</button>
+        <button type="button" class="toolbar-btn" data-ink-role="main" onclick="goToGrammarForCurrentReadingText()" title="Metne uygun konu anlatımını bul">${icon("list")} Konu bul</button>
+      </span>
+      <span class="tool-group tool-group--ink">
+        ${tool("reader-ink-pen-btn", "setReaderInkTool('pen')", "Kalem", "Kalem")}
+        ${tool("reader-ink-marker-btn", "setReaderInkTool('marker')", "Fosforlu kalem", "Fosforlu")}
+        ${tool("reader-ink-eraser-btn", "setReaderInkTool('eraser')", "Silgi", "Silgi")}
+        ${tool("reader-ink-preset-red", "setReaderInkPresetColor('#ef4444')", "Kırmızı", '<i class="ink-dot" style="background:#ef4444"></i>')}
+        ${tool("reader-ink-preset-blue", "setReaderInkPresetColor('#2563eb')", "Mavi", '<i class="ink-dot" style="background:#2563eb"></i>')}
+        ${tool("reader-ink-preset-green", "setReaderInkPresetColor('#16a34a')", "Yeşil", '<i class="ink-dot" style="background:#16a34a"></i>')}
+        <input id="reader-ink-color" data-ink-role="tool" type="color" onchange="setReaderInkColor(this.value)" title="Renk" aria-label="Renk">
+        <input id="reader-ink-size" data-ink-role="tool" type="range" min="1" max="24" step="0.2" onchange="setReaderInkSize(this.value)" title="Kalınlık" aria-label="Kalınlık">
+        <input id="reader-ink-marker-alpha" data-ink-role="tool" type="range" min="0.05" max="0.45" step="0.01" onchange="setReaderInkMarkerAlpha(this.value)" title="Fosfor şeffaflığı" aria-label="Fosfor şeffaflığı">
+        ${tool("reader-ink-stylus-btn", "toggleReaderInkStylusOnly()", "Yalnız kalemle veya parmakla da çiz", "Yalnız kalem")}
+        ${tool("reader-ink-undo-btn", "undoReaderInk()", "Geri al", icon("undo"))}
+        ${tool("reader-ink-redo-btn", "redoReaderInk()", "Yinele", icon("redo"))}
+        ${tool("reader-ink-clear-btn", "clearReaderInk()", "Bu metindeki çizimleri temizle", "Çizimi sil")}
+        ${tool("reader-ink-export-png-btn", "exportReaderInkImage('png')", "PNG olarak indir", "PNG")}
+        ${tool("reader-ink-export-pdf-btn", "exportReaderInkPdf()", "PDF olarak yazdır", "PDF")}
+        ${tool("reader-ink-collapse-btn", "toggleReaderInkControlsCollapsed()", "Araçları gizle veya göster", "Gizle")}
+      </span>
+      <span class="tool-group tool-group--end" data-ink-role="main">
+        <button type="button" class="toolbar-btn" id="reader-save-btn" onclick="persistCurrentReadingState()" title="Vurguları ve ilerlemeyi kaydet">${icon("save")} Kaydet</button>
+        <button type="button" class="${completionBtnClass}" id="reader-completion-mark-btn" onclick="markCurrentReadingCompleted()" title="${completionTitleAttr}">${icon("check")} ${completionLabel}</button>
+        <button type="button" class="toolbar-btn" id="reader-completion-clear-btn" onclick="clearCurrentReadingCompleted()" ${clearDisabledAttr} title="Tamamlandı işaretini kaldır">Geri al</button>
+      </span>
+    </div>`;
   readerDiv.appendChild(toolbar);
   const notesPanel = document.createElement("div");
   notesPanel.id = "reader-notes-panel";
@@ -1964,7 +1880,7 @@ function processAndRenderText() {
   updateReadingProgressForText(rawText);
   renderDecksAccordion();
   if (typeof renderSavedReadingWorks === "function") renderSavedReadingWorks();
-  window.scrollTo({ top: readerDiv.offsetTop - 30, behavior: "smooth" });
+  readerDiv.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function applyReaderFontSize() {
@@ -1994,10 +1910,10 @@ window.persistCurrentReadingState = async function () {
     showToastMessage("Kaydedilecek aktif metin yok.");
     return;
   }
-  const saveBtn = document.querySelector('.reader-toolbar-right .toolbar-btn[onclick*="persistCurrentReadingState"]');
+  const saveBtn = document.getElementById("reader-save-btn");
   if (saveBtn) {
     saveBtn.disabled = true;
-    saveBtn.textContent = "⏳ Kaydediliyor...";
+    saveBtn.textContent = "Kaydediliyor…";
   }
   updateReadingProgressForText(text);
   try {
@@ -2016,7 +1932,7 @@ window.persistCurrentReadingState = async function () {
   } finally {
     if (saveBtn) {
       saveBtn.disabled = false;
-      saveBtn.textContent = "💾 Değişiklikleri Kaydet";
+      saveBtn.innerHTML = icon("save") + " Kaydet";
     }
   }
 };
@@ -2102,6 +2018,18 @@ window.openSavedReadingWork = function (workId) {
   processAndRenderText();
 };
 
+/** Liste her harfte yeniden çizildiği için odağı ve imleci geri koyar */
+window.onSavedReadingSearch = function (input) {
+  const caret = input.selectionStart;
+  window.savedReadingSearchQuery = input.value;
+  renderSavedReadingWorks();
+  const next = document.getElementById("saved-reading-search");
+  if (next) {
+    next.focus();
+    next.setSelectionRange(caret, caret);
+  }
+};
+
 window.renderSavedReadingWorks = function () {
   const box = document.getElementById("saved-reading-works");
   if (!box) return;
@@ -2118,7 +2046,7 @@ window.renderSavedReadingWorks = function () {
   const categorySet = new Set();
   works.forEach((w) => categorySet.add((w.category || "Genel").trim() || "Genel"));
   const categoryOptions = ['<option value="all">Tüm kategoriler</option>']
-    .concat(Array.from(categorySet).sort((a, b) => a.localeCompare(b, "tr")).map((cat) => `<option value="${cat}">${cat}</option>`))
+    .concat(Array.from(categorySet).sort((a, b) => a.localeCompare(b, "tr")).map((cat) => `<option value="${escHtml(cat)}">${escHtml(cat)}</option>`))
     .join("");
 
   const normalizedQuery = String(window.savedReadingSearchQuery || "").trim().toLocaleLowerCase("tr");
@@ -2132,7 +2060,7 @@ window.renderSavedReadingWorks = function () {
 
   if (!filteredWorks.length) {
     box.innerHTML = `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-      <input id="saved-reading-search" type="text" placeholder="Başlık veya kategori ara..." value="${String(window.savedReadingSearchQuery || "").replace(/"/g, "&quot;")}" oninput="window.savedReadingSearchQuery=this.value; renderSavedReadingWorks();" class="auth-input" style="margin:0; padding:9px 10px; min-width:190px; flex:1;">
+      <input id="saved-reading-search" type="text" placeholder="Başlık veya kategori ara..." value="${String(window.savedReadingSearchQuery || "").replace(/"/g, "&quot;")}" oninput="onSavedReadingSearch(this)" class="auth-input" style="margin:0; padding:9px 10px; min-width:190px; flex:1;">
       <select id="saved-reading-category-filter" class="auth-input" style="margin:0; padding:9px 10px; min-width:170px;" onchange="window.savedReadingCategoryFilter=this.value; renderSavedReadingWorks();">${categoryOptions}</select>
     </div>
     <div style="color:var(--text-dim); font-size:0.9rem;">Filtreye uygun kayıt bulunamadı.</div>`;
@@ -2142,7 +2070,7 @@ window.renderSavedReadingWorks = function () {
   }
   const progressMap = (state && state.readingProgress) || {};
   box.innerHTML = `<div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-      <input id="saved-reading-search" type="text" placeholder="Başlık veya kategori ara..." value="${String(window.savedReadingSearchQuery || "").replace(/"/g, "&quot;")}" oninput="window.savedReadingSearchQuery=this.value; renderSavedReadingWorks();" class="auth-input" style="margin:0; padding:9px 10px; min-width:190px; flex:1;">
+      <input id="saved-reading-search" type="text" placeholder="Başlık veya kategori ara..." value="${String(window.savedReadingSearchQuery || "").replace(/"/g, "&quot;")}" oninput="onSavedReadingSearch(this)" class="auth-input" style="margin:0; padding:9px 10px; min-width:190px; flex:1;">
       <select id="saved-reading-category-filter" class="auth-input" style="margin:0; padding:9px 10px; min-width:170px;" onchange="window.savedReadingCategoryFilter=this.value; renderSavedReadingWorks();">${categoryOptions}</select>
     </div>` + filteredWorks
     .slice(0, 50)
@@ -2158,8 +2086,8 @@ window.renderSavedReadingWorks = function () {
       const doneNote = rwDone ? " • <span style='color:var(--success);'>Bitirdiğinizi işaretlediniz</span>" : "";
       return `<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--surface);${rwDone ? " border-color: rgba(34, 197, 94, 0.45);" : ""}">
         <div style="min-width:0;">
-          <div style="font-weight:bold; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${w.title}${tick}</div>
-          <div style="font-size:0.82rem; color:var(--text-dim);">Kategori: ${cat} • Son çalışma: ${dateText} • %${pct} tamamlandı${doneNote}</div>
+          <div style="font-weight:bold; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escHtml(w.title)}${tick}</div>
+          <div style="font-size:0.82rem; color:var(--text-dim);">${escHtml(cat)} • Son çalışma: ${dateText} • %${pct} tamamlandı${doneNote}</div>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
           <button class="secondary-btn" style="padding:7px 10px; font-size:0.82rem;" onclick="openSavedReadingWork('${w.id}')">Aç</button>
@@ -2585,6 +2513,22 @@ function ensurePdfJsWorker() {
 /**
  * Yerel PDF dosyasından metin çıkarır (pdf.js).
  */
+(function bindPdfDrop() {
+  const zone = document.querySelector(".pdf-label");
+  if (!zone) return;
+  zone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    zone.classList.add("is-over");
+  });
+  zone.addEventListener("dragleave", () => zone.classList.remove("is-over"));
+  zone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    zone.classList.remove("is-over");
+    const files = e.dataTransfer && e.dataTransfer.files;
+    if (files && files.length) loadPdfFile({ files: files, value: "" });
+  });
+})();
+
 async function loadPdfFile(input) {
   if (!requireAuth(1)) return;
   const statusEl = document.getElementById("pdf-status");
@@ -2703,22 +2647,6 @@ function saveWordToCustomDict() {
   }
 }
 
-// 1. Desteyi Tamamen Silme (Event ve Hata Korumalı)
-function deleteDeckEntirely(event, deckName) {
-  if (event) event.stopPropagation(); // Tıklamanın klasörü açıp kapatmasını engeller
-
-  if (
-    confirm(`"${deckName}" destesini tamamen silmek istediğinize emin misiniz?`)
-  ) {
-    delete userDecks[deckName];
-    if (lastActiveDeck === deckName) lastActiveDeck = "Genel Kelimeler";
-    syncCloudData();
-    renderDecksAccordion();
-    populateDeckSelects();
-    showToastMessage(`🗑️ Deste başarıyla silindi.`);
-  }
-}
-
 // 2. Desteden Tek Kelime Silme
 function deleteWordFromDeck(deckName, wordIndex) {
   if (confirm("Bu kelimeyi silmek istediğinize emin misiniz?")) {
@@ -2743,7 +2671,7 @@ function populateDeckSelects() {
   const optionsHtml = Object.keys(userDecks)
     .map(
       (deckName) =>
-        `<option value="${deckName}">${deckName} (${userDecks[deckName].length} kelime)</option>`,
+        `<option value="${escHtml(deckName)}">${escHtml(deckName)} (${userDecks[deckName].length} kelime)</option>`,
     )
     .join("");
 
@@ -2752,11 +2680,16 @@ function populateDeckSelects() {
   if (popSelect) {
     popSelect.innerHTML = optionsHtml;
     popSelect.value = lastActiveDeck || "Genel Kelimeler";
+    if (popSelect.selectedIndex < 0) popSelect.selectedIndex = 0;
   }
 
   // 2. Quiz sekmesindeki menü
   const quizSelect = document.getElementById("quiz-deck-select");
-  if (quizSelect) quizSelect.innerHTML = optionsHtml;
+  if (quizSelect) {
+    const chosen = quizSelect.value;
+    quizSelect.innerHTML = optionsHtml;
+    if (chosen && userDecks[chosen]) quizSelect.value = chosen;
+  }
 
   // 3. Dışa Aktarma Menüsü
   const exportSelect = document.getElementById("export-deck-select");
@@ -2793,11 +2726,12 @@ function renderDecksAccordion() {
 
   const selectedDeckName = viewSelect.value;
 
-  for (let deckName in userDecks) {
-    if (selectedDeckName !== "all" && deckName !== selectedDeckName) continue;
+  Object.keys(userDecks).forEach((deckName, deckIndex) => {
+    if (selectedDeckName !== "all" && deckName !== selectedDeckName) return;
 
     const wordList = userDecks[deckName];
-    const safeId = deckName.replace(/[^a-zA-Z0-9]/g, "_");
+    // Sıra numarası: Yunanca/Türkçe adlar harfleri atılınca aynı kimliğe düşüyordu
+    const safeId = deckIndex;
     let wordsHtml = "";
 
     if (wordList.length === 0) {
@@ -2807,34 +2741,35 @@ function renderDecksAccordion() {
         .map(
           (item, index) => `
             <div class="word-item">
-                <span><b>${item.gr}</b> ${item.tr}</span>
+                <span><b lang="el">${escHtml(item.gr)}</b> ${escHtml(item.tr)}</span>
                 <div style="display:flex; gap:6px; align-items:center;">
-                    <button class="word-item-tts" onclick="speakGreek('${item.gr.replace(/'/g, "\\'")}');" title="Dinle">🔊</button>
-                    <button class="del-btn" onclick="deleteWordFromDeck('${deckName.replace(/'/g, "\\'")}', ${index})" title="Sil">🗑️</button>
+                    <button class="word-item-tts" onclick="speakGreek('${jsAttr(item.gr)}', this)" title="Dinle" aria-label="Dinle">${icon("volume")}</button>
+                    <button class="del-btn" onclick="deleteWordFromDeck('${jsAttr(deckName)}', ${index})" title="Sil" aria-label="Sil">${icon("trash")}</button>
                 </div>
             </div>`,
         )
         .join("");
     }
 
-    const safeDeckName = deckName.replace(/'/g, "\\'").replace(/"/g, "&quot;");
+    const safeDeckName = jsAttr(deckName);
     const deleteDeckBtn =
       deckName !== "Genel Kelimeler"
-        ? `<button class="del-btn" onclick="deleteDeckEntirely(event, '${safeDeckName}')" style="margin-right:15px;" title="Desteyi Sil">Desteyi Sil</button>`
+        ? `<button class="del-btn" onclick="deleteDeckEntirely(event, '${safeDeckName}')" title="Desteyi sil">Desteyi sil</button>`
         : ``;
 
     displayContainer.innerHTML += `
-        <div class="deck-section" ${selectedDeckName !== "all" ? 'style="border-color: var(--accent);"' : ""}>
-            <div class="deck-header" onclick="toggleAccordion('deck-${safeId}')" ${selectedDeckName !== "all" ? 'style="background: #1c212d;"' : ""}>
-                <strong>📂 ${deckName} (${wordList.length} kelime)</strong>
+        <div class="deck-section">
+            <div class="deck-header" onclick="toggleAccordion('deck-${safeId}')">
+                <strong>${escHtml(deckName)} <span class="count">${wordList.length} kelime</span></strong>
                 <div style="display:flex; align-items:center;">
                     ${deleteDeckBtn}
-                    <span class="deck-arrow ${selectedDeckName !== "all" ? "open" : ""}" id="arrow-deck-${safeId}">▼</span>
+                    <span class="deck-arrow ${selectedDeckName !== "all" ? "open" : ""}" id="arrow-deck-${safeId}">${icon("chevron")}</span>
                 </div>
             </div>
             <div class="deck-content ${selectedDeckName !== "all" ? "open" : ""}" id="content-deck-${safeId}">${wordsHtml}</div>
         </div>`;
-  }
+  });
+  if (typeof window.renderTodayStrip === "function") window.renderTodayStrip();
 }
 
 function deleteDeckEntirely(event, deckName) {
@@ -2941,6 +2876,8 @@ function importDecksFromCSV(event) {
       let columns = [];
       let match;
       while ((match = pattern.exec(line))) {
+        // Boş sütunda konum ilerlemezse döngü sonsuza girip sayfayı kilitliyordu
+        if (match[0] === "") pattern.lastIndex++;
         let value = match[1];
         if (value.startsWith('"') && value.endsWith('"')) {
           value = value.substring(1, value.length - 1).replace(/""/g, '"');
@@ -2988,6 +2925,15 @@ function importDecksFromCSV(event) {
   reader.readAsText(file, "UTF-8");
 }
 /* === QUIZ & E-YDS SİSTEMİ === */
+let quizNextTimer = null;
+let quizSpeakTimer = null;
+
+/** Sonraki soruyu geciktirir; testten çıkılırsa exitQuiz iptal eder */
+function scheduleNextQuizQuestion(ms) {
+  clearTimeout(quizNextTimer);
+  quizNextTimer = setTimeout(loadNextQuizQuestion, ms);
+}
+
 function startAdvancedQuiz(isRetry = false) {
   const mode = document.getElementById("quiz-mode-select").value;
   if (!isRetry) {
@@ -3065,7 +3011,7 @@ function finishQuiz() {
     table.innerHTML =
       th +
       quizMistakes
-        .map((m) => `<tr><td><b>${m.gr}</b></td><td>${m.tr}</td></tr>`)
+        .map((m) => `<tr><td><b lang="el">${escHtml(m.gr)}</b></td><td>${escHtml(m.tr)}</td></tr>`)
         .join("");
   } else {
     document.getElementById("mistakes-container").style.display = "none";
@@ -3099,15 +3045,15 @@ function loadNextQuizQuestion() {
   const area = document.getElementById('quiz-work-area'); 
   const feedback = document.getElementById('quiz-feedback'); 
   feedback.innerHTML = ""; feedback.className = "";
-  const speakBtn = `<button class="quiz-speak-btn" onclick="speakGreek('${currentQuizQuestion.gr.replace(/'/g,"\\'")}', this)">🔊</button>`;
+  const speakBtn = `<button class="quiz-speak-btn" onclick="speakGreek('${jsAttr(currentQuizQuestion.gr)}', this)">🔊</button>`;
 
   if (mode === 'multi') {
     let allTr = Object.values(userDecks).flat().map(i => i.tr).filter(t => t !== currentQuizQuestion.tr); let opts = [currentQuizQuestion.tr, ...[...new Set(allTr)].sort(()=>Math.random()-0.5).slice(0,3)].sort(()=>Math.random()-0.5);
-    area.innerHTML = `<div class="quiz-word-row"><div class="quiz-big-word">${currentQuizQuestion.gr}</div>${speakBtn}</div><div class="quiz-options-grid">${opts.map(opt => `<button class="quiz-opt-btn" onclick="evalMulti('${opt.replace(/'/g, "\\'")}')">${opt}</button>`).join('')}</div>`;
+    area.innerHTML = `<div class="quiz-word-row"><div class="quiz-big-word">${currentQuizQuestion.gr}</div>${speakBtn}</div><div class="quiz-options-grid">${opts.map(opt => `<button class="quiz-opt-btn" onclick="evalMulti('${jsAttr(opt)}')">${escHtml(opt)}</button>`).join('')}</div>`;
   } else if (mode === 'listen') {
     let allTr = Object.values(userDecks).flat().map(i => i.tr).filter(t => t !== currentQuizQuestion.tr); let opts = [currentQuizQuestion.tr, ...[...new Set(allTr)].sort(()=>Math.random()-0.5).slice(0,3)].sort(()=>Math.random()-0.5);
-    area.innerHTML = `<div style="color:var(--text-dim); margin-bottom:15px; font-size:1.1rem;">Duyduğunuz kelimenin anlamını seçin:</div><div class="quiz-word-row"><div class="quiz-big-word" style="filter: blur(12px); user-select:none;" id="hidden-gr-word">??????</div><button class="quiz-speak-btn" style="width:75px; height:75px; background:var(--accent); color:#fff;" onclick="speakGreek('${currentQuizQuestion.gr.replace(/'/g,"\\'")}', this)">▶️</button></div><div class="quiz-options-grid">${opts.map(opt => `<button class="quiz-opt-btn" onclick="evalListen('${opt.replace(/'/g, "\\'")}')">${opt}</button>`).join('')}</div>`;
-    setTimeout(()=>speakGreek(currentQuizQuestion.gr), 500); 
+    area.innerHTML = `<div style="color:var(--text-dim); margin-bottom:15px; font-size:1.1rem;">Duyduğunuz kelimenin anlamını seçin:</div><div class="quiz-word-row"><div class="quiz-big-word" style="filter: blur(12px); user-select:none;" id="hidden-gr-word">??????</div><button class="quiz-speak-btn" style="width:75px; height:75px; background:var(--accent); color:#fff;" onclick="speakGreek('${jsAttr(currentQuizQuestion.gr)}', this)">▶️</button></div><div class="quiz-options-grid">${opts.map(opt => `<button class="quiz-opt-btn" onclick="evalListen('${jsAttr(opt)}')">${escHtml(opt)}</button>`).join('')}</div>`;
+    quizSpeakTimer = setTimeout(() => speakGreek(currentQuizQuestion.gr), 500); 
   } else if (mode === 'write') {
     area.innerHTML = `<div class="quiz-word-row"><div class="quiz-big-word">${currentQuizQuestion.gr}</div>${speakBtn}</div><input type="text" id="quiz-write-input" placeholder="Türkçe karşılığı nedir?" autocomplete="off" onkeydown="if(event.key==='Enter') evalWrite()"><div style="display:flex; gap:10px; width:100%; max-width:450px;"><button class="main-btn" style="flex:2; padding:18px;" onclick="evalWrite()">Cevapla</button><button class="secondary-btn" style="flex:1;" onclick="giveWriteHint()">İpucu</button></div>`; setTimeout(() => document.getElementById('quiz-write-input').focus(), 100);
   } else if (mode === 'flash') {
@@ -3129,7 +3075,7 @@ function loadNextQuizQuestion() {
     `;
 
     // 1. Önce Yunanca Oku
-    setTimeout(() => {
+    quizSpeakTimer = setTimeout(() => {
         if (!isAutoplayPaused) speakGreek(currentQuizQuestion.gr);
     }, 500);
 
@@ -3159,6 +3105,8 @@ function loadNextQuizQuestion() {
 function exitQuiz() { 
   // Dinleme modundan çıkılırsa zamanlayıcıları ve konuşmayı iptal et
   clearTimeout(autoplayTimeout);
+  clearTimeout(quizNextTimer);
+  clearTimeout(quizSpeakTimer);
   isAutoplayPaused = false;
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
   
@@ -3196,13 +3144,13 @@ function evalMulti(selected) {
     showFeedback(true, "Harika!");
     updateQuizUI();
     currentQuizIndex++;
-    setTimeout(loadNextQuizQuestion, 1000);
+    scheduleNextQuizQuestion(1000);
   } else {
     recordMistake(currentQuizQuestion, "multi");
     pushToPoolIfWrong(currentQuizQuestion);
     showFeedback(false, "Doğrusunu yeşil ile işaretledik.");
     currentQuizIndex++;
-    setTimeout(loadNextQuizQuestion, 2000);
+    scheduleNextQuizQuestion(2000);
   }
 }
 function evalListen(selected) {
@@ -3214,9 +3162,11 @@ function evalListen(selected) {
 function evalWrite() {
   if (!isQuestionActive) return;
   const input = document.getElementById("quiz-write-input");
-  const userText = input.value.trim().toLowerCase();
-  const correctText = currentQuizQuestion.tr.trim().toLowerCase();
-  if (userText === correctText) {
+  // Türkçe küçük harf kuralı (İ/i, I/ı) ve "arkadaş, dost" gibi birden çok karşılık
+  const norm = (s) => String(s).trim().toLocaleLowerCase("tr").replace(/\s+/g, " ");
+  const userText = norm(input.value);
+  const accepted = [currentQuizQuestion.tr, ...currentQuizQuestion.tr.split(/[,;/]/)].map(norm).filter(Boolean);
+  if (accepted.includes(userText)) {
     isQuestionActive = false;
     input.style.borderColor = "var(--success)";
     input.style.color = "var(--success)";
@@ -3225,7 +3175,7 @@ function evalWrite() {
     showFeedback(true, "Mükemmel!");
     updateQuizUI();
     currentQuizIndex++;
-    setTimeout(loadNextQuizQuestion, 1000);
+    scheduleNextQuizQuestion(1000);
   } else {
     recordMistake(currentQuizQuestion, "write");
     input.classList.remove("shake");
@@ -3246,7 +3196,7 @@ function giveWriteHint() {
   fb.innerHTML = `<span style="color:var(--accent2); background:rgba(232,201,109,0.1); padding:8px 20px; border-radius:20px;">💡 İpucu kullanıldı. Kelime daha sonra tekrar sorulacak.</span>`;
   isQuestionActive = false;
   currentQuizIndex++;
-  setTimeout(loadNextQuizQuestion, 2500);
+  scheduleNextQuizQuestion(2500);
 }
 function evalFlash(knewIt) {
   if (!isQuestionActive) return;
@@ -3264,32 +3214,11 @@ function evalFlash(knewIt) {
     fb.className = "pop-anim";
     fb.innerHTML = `<span style="color:var(--accent2); background:rgba(232,201,109,0.1); padding:8px 20px; border-radius:20px;">Daha sonra tekrar sorulacak.</span>`;
     currentQuizIndex++;
-    setTimeout(loadNextQuizQuestion, 1200);
+    scheduleNextQuizQuestion(1200);
   }
 }
 
 /* === EXAM LİBRARY VE MANTIĞI === */
-function renderExamLibrary() {
-  const container = document.getElementById("exam-grid-container");
-  if (GLOBAL_SORU_BANKASI.length === 0) return;
-  const exams = [...new Set(GLOBAL_SORU_BANKASI.map((q) => q.exam))];
-  let html = "";
-  exams.forEach((examName, index) => {
-    const safeExamId = "exam_lvl_" + index;
-    const examQuestions = GLOBAL_SORU_BANKASI.filter(
-      (q) => q.exam === examName,
-    );
-    const categories = [...new Set(examQuestions.map((q) => q.category))];
-    let catHtml = "";
-    categories.forEach((cat) => {
-      const qCount = examQuestions.filter((q) => q.category === cat).length;
-      catHtml += `<div style="display:flex; justify-content:space-between; align-items:center; padding: 15px; background:#090b10; border:1px solid var(--border); border-radius:8px; margin-bottom:10px;"><div><div style="color:var(--text); font-weight:bold; font-size:1.1rem;">${cat}</div><div style="color:var(--text-dim); font-size:0.9rem;">Toplam ${qCount} Soru</div></div><button class="main-btn" style="padding: 10px 20px;" onclick="startExamSession('${examName}', '${cat}')">Sınava Başla ➔</button></div>`;
-    });
-    html += `<div class="deck-section" style="margin-bottom:15px; border: 1px solid var(--border);"><div class="deck-header" onclick="toggleAccordion('${safeExamId}')" style="font-size: 1.15rem; padding: 18px 20px;"><strong>📂 ${examName}</strong><span class="deck-arrow" id="arrow-${safeExamId}">▼</span></div><div class="deck-content" id="content-${safeExamId}" style="padding: 15px;">${catHtml}</div></div>`;
-  });
-  container.innerHTML = html;
-}
-
 function startExamSession(examName, category) {
   if (!requireAuth(1)) return;
   examSession = GLOBAL_SORU_BANKASI.filter(
@@ -3350,7 +3279,7 @@ function loadExamQuestion() {
   if (descEl) {
     descEl.textContent =
       q.description ||
-      "1-80 sorularda, cümlede boş bırakılan yerlere uygun düşen sözcük ή ifadeyi bulunuz.";
+      "1-80 sorularda, cümlede boş bırakılan yerlere uygun düşen sözcük veya ifadeyi bulunuz.";
   }
   const markCb = document.getElementById("osym-mark-cb");
   if (markCb) markCb.checked = state.marked === true;
@@ -3461,10 +3390,10 @@ function examTokenClicked(event, word, sentence) {
 
 function tokenizeForExamInteractive(text) {
   let html = "";
-  let safeSentence = text.replace(/'/g, "\\'").replace(/"/g, '\\"');
+  const safeSentence = jsAttr(text);
   text.split(/(\s+)/).forEach((token) => {
     if (/[\u0370-\u03FF]/.test(token)) {
-      let safeWord = token.replace(/'/g, "\\'").replace(/"/g, '\\"');
+      const safeWord = jsAttr(token);
       html += `<span class="tok" onclick="examTokenClicked(event, '${safeWord}', '${safeSentence}')">${token}</span>`;
     } else {
       html += token;
@@ -3562,7 +3491,7 @@ function renderVideoLibrary() {
     const card = document.createElement("div");
     card.className = "video-card";
     card.onclick = () => openVideo(video.id, video.title);
-    card.innerHTML = `<div class="video-card-thumb"><span class="video-card-level">${video.level}</span><span class="video-card-category-badge">${video.category}</span><img src="https://img.youtube.com/vi/${video.id}/hqdefault.jpg" alt="${video.title}"></div><div class="video-card-content"><div class="video-card-title">${video.title}</div><div class="video-card-play">▶ Çalışmaya Başla</div></div>`;
+    card.innerHTML = `<div class="video-card-thumb"><span class="video-card-level">${video.level}</span><span class="video-card-category-badge">${video.category}</span><img src="https://img.youtube.com/vi/${video.id}/hqdefault.jpg" alt="${video.title}"></div><div class="video-card-content"><div class="video-card-title">${video.title}</div><div class="video-card-play">Altyazılı izle</div></div>`;
     grid.appendChild(card);
   });
 }
@@ -3675,7 +3604,7 @@ function renderTVLibrary() {
   const grid = document.getElementById("tv-grid-container");
   let html = "";
   GREEK_TV_CHANNELS.forEach((tv) => {
-    html += `<div class="text-card" onclick="openTVChannel('${tv.url}', '${tv.name}')" style="min-height:auto; display:flex; align-items:center; flex-direction:row; gap:15px; padding: 15px;"><span style="font-size:2rem;">🔴</span><div class="text-card-title" style="margin-bottom:0; font-size:1.15rem;">${tv.name}</div></div>`;
+    html += `<button type="button" class="media-item" onclick="openTVChannel('${jsAttr(tv.url)}', '${jsAttr(tv.name)}')">${icon("play")}<span>${escHtml(tv.name)}</span></button>`;
   });
   grid.innerHTML = html;
 }
@@ -3716,7 +3645,7 @@ function renderRadioLibrary() {
   const grid = document.getElementById("radio-grid-container");
   let html = "";
   GREEK_RADIO_CHANNELS.forEach((radio) => {
-    html += `<div class="text-card" onclick="openRadioChannel('${radio.url}', '${radio.name}')" style="min-height:auto; display:flex; align-items:center; flex-direction:row; gap:15px; padding: 15px; border-color: rgba(232, 201, 109, 0.3);"><span style="font-size:2rem;">🎵</span><div class="text-card-title" style="margin-bottom:0; font-size:1.15rem; color:var(--accent2);">${radio.name}</div></div>`;
+    html += `<button type="button" class="media-item" onclick="openRadioChannel('${jsAttr(radio.url)}', '${jsAttr(radio.name)}')">${icon("radio")}<span>${escHtml(radio.name)}</span></button>`;
   });
   grid.innerHTML = html;
 }
@@ -3747,7 +3676,7 @@ function renderNewspaperLibrary() {
   const grid = document.getElementById("news-grid-container");
   let html = "";
   GREEK_NEWSPAPERS.forEach((news) => {
-    html += `<div class="text-card" onclick="openNewspaper('${news.url}')" style="min-height:auto; display:flex; align-items:center; flex-direction:row; gap:15px; padding: 15px; border-color: rgba(79, 142, 247, 0.3);"><span style="font-size:2.2rem;">📰</span><div style="flex: 1;"><div class="text-card-title" style="margin-bottom:2px; font-size:1.1rem; color:var(--text);">${news.name}</div><div style="font-size:0.85rem; color:var(--text-dim);">${news.desc}</div></div><div style="color:var(--accent); font-size:1.5rem; font-weight:bold;">➔</div></div>`;
+    html += `<button type="button" class="media-item" onclick="openNewspaper('${jsAttr(news.url)}')">${icon("file")}<span>${escHtml(news.name)}<small>${escHtml(news.desc)}</small></span></button>`;
   });
   grid.innerHTML = html;
 }
@@ -3962,20 +3891,20 @@ async function searchDictionary() {
     const mainTrans =
       parseGtxTranslation(data) || "Çeviri bulunamadı.";
     let dictHtml = "";
-    const safeWord = word.replace(/'/g, "\\'");
-    const safeTrans = mainTrans.replace(/'/g, "\\'");
+    const safeWord = jsAttr(word);
+    const safeTrans = jsAttr(mainTrans);
 
     if (currentDictMode === "gr-tr") {
-      dictHtml = `<div class="dict-main-word tok" onclick="triggerWordPopup(event, '${safeWord}', 'Sözlük: ${safeWord}')" style="cursor:pointer; display:inline-block;">${word}</div><div class="dict-phonetic">/${getGreekPhonetics(word)}/</div><div class="dict-main-translation">${mainTrans}</div>`;
+      dictHtml = `<div class="dict-main-word tok" onclick="triggerWordPopup(event, '${safeWord}', 'Sözlük: ${safeWord}')" style="cursor:pointer; display:inline-block;">${escHtml(word)}</div><div class="dict-phonetic">/${getGreekPhonetics(word)}/</div><div class="dict-main-translation">${mainTrans}</div>`;
     } else if (currentDictMode === "tr-gr") {
-      dictHtml = `<div class="dict-main-word">${word}</div><div class="dict-main-translation tok" onclick="triggerWordPopup(event, '${safeTrans}', 'Sözlük: ${safeTrans}')" style="cursor:pointer; display:inline-block; color:var(--accent2); margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--border);">${mainTrans}</div>`;
+      dictHtml = `<div class="dict-main-word">${escHtml(word)}</div><div class="dict-main-translation tok" onclick="triggerWordPopup(event, '${safeTrans}', 'Sözlük: ${safeTrans}')" style="cursor:pointer; display:inline-block; color:var(--accent2); margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--border);">${mainTrans}</div>`;
     }
 
     if (data[1] && data[1].length > 0) {
       data[1].forEach((posGroup) => {
         let synHtml = `<div class="dict-pos-group"><div class="dict-pos-title">${posGroup[0]}</div><div class="dict-synonyms">`;
         posGroup[1].forEach((tr) => {
-          const safeTr = tr.replace(/'/g, "\\'");
+          const safeTr = jsAttr(tr);
           if (currentDictMode === "tr-gr") {
             synHtml += `<span class="dict-syn-item tok" onclick="triggerWordPopup(event, '${safeTr}', 'Sözlük: ${safeTr}')" style="cursor:pointer;">${tr}</span>`;
           } else {
@@ -4204,28 +4133,28 @@ function renderPracticeLibrary() {
       let cardsHtml = `<div class="text-grid">`;
       practicesInCat.forEach((prac) => {
         cardsHtml += `
-          <div class="text-card" onclick="openPractice('${prac.id}')" style="border-color: rgba(74, 222, 128, 0.4);">
+          <div class="text-card" onclick="openPractice('${prac.id}')">
             <div class="text-card-title">${prac.title}</div>
-            <div class="text-card-play" style="color:var(--success);">✏️ Alıştırmaya Başla ➔</div>
+            <div class="text-card-play" style="color:var(--success);">Alıştırmayı aç</div>
           </div>`;
       });
       cardsHtml += `</div>`;
 
       levelContent += `
-        <div class="deck-section" style="margin: 10px 15px; border-left: 3px solid var(--success); border-radius: 0 8px 8px 0; background: rgba(0,0,0,0.2);">
-          <div class="deck-header" onclick="toggleAccordion('prac-cat-${safeCat}')" style="background:transparent; padding: 12px 15px;">
-            <strong style="color: var(--text); font-size: 1rem;">${cat} <span style="color:var(--text-dim); font-size:0.8rem; font-weight:normal;">(${practicesInCat.length} Alıştırma)</span></strong><span class="deck-arrow" id="arrow-prac-cat-${safeCat}">▼</span>
+        <div class="deck-section" >
+          <div class="deck-header" onclick="toggleAccordion('prac-cat-${safeCat}')">
+            <strong style="color: var(--text); font-size: 1rem;">${cat} <span style="color:var(--text-dim); font-size:0.8rem; font-weight:normal;">(${practicesInCat.length} Alıştırma)</span></strong><span class="deck-arrow" id="arrow-prac-cat-${safeCat}">${icon("chevron")}</span>
           </div>
-          <div class="deck-content" id="content-prac-cat-${safeCat}" style="background:transparent; padding-top:5px; border-top: 1px solid rgba(255,255,255,0.05);">
+          <div class="deck-content" id="content-prac-cat-${safeCat}">
             ${cardsHtml}
           </div>
         </div>`;
     });
 
     html += `
-      <div class="deck-section" style="margin-bottom:15px; border: 1px solid var(--border);">
-        <div class="deck-header" onclick="toggleAccordion('prac-lvl-${safeLevel}')" style="font-size: 1.15rem; padding: 18px 20px; background: linear-gradient(90deg, #1c212d 0%, #13161e 100%);">
-          <strong>🎓 ${level} Seviyesi</strong><span class="deck-arrow" id="arrow-prac-lvl-${safeLevel}">▼</span>
+      <div class="deck-section" >
+        <div class="deck-header" onclick="toggleAccordion('prac-lvl-${safeLevel}')">
+          <strong>${escHtml(level)} seviyesi <span class="count">${practicesInLevel.length} alıştırma</span></strong><span class="deck-arrow" id="arrow-prac-lvl-${safeLevel}">${icon("chevron")}</span>
         </div>
         <div class="deck-content" id="content-prac-lvl-${safeLevel}" style="padding: 5px 0 15px 0;">
           ${levelContent}
@@ -4243,17 +4172,17 @@ function renderPracticeLibrary() {
 
     exams.forEach((examName) => {
       ydsContent += `
-        <div class="text-card" onclick="openYdsPractice('${examName}')" style="border-color: rgba(232, 201, 109, 0.4);">
+        <div class="text-card" onclick="openYdsPractice('${jsAttr(examName)}')">
           <div class="text-card-title">${examName}</div>
-          <div class="text-card-play" style="color:var(--accent2);">💡 Çözümleri Gör ➔</div>
+          <div class="text-card-play" style="color:var(--accent2);">Çözümleri gör</div>
         </div>`;
     });
     ydsContent += `</div>`;
 
     html += `
-      <div class="deck-section" style="margin-top:25px; margin-bottom:15px; border: 1px solid var(--border);">
-        <div class="deck-header" onclick="toggleAccordion('prac-lvl-yds')" style="font-size: 1.15rem; padding: 18px 20px; background: linear-gradient(90deg, #2a2015 0%, #13161e 100%);">
-          <strong style="color:var(--accent2);">📝 YDS / YÖKDİL Soru Çözümleri</strong><span class="deck-arrow" id="arrow-prac-lvl-yds">▼</span>
+      <div class="deck-section" >
+        <div class="deck-header" onclick="toggleAccordion('prac-lvl-yds')">
+          <strong>YDS / YÖKDİL soru çözümleri</strong><span class="deck-arrow" id="arrow-prac-lvl-yds">${icon("chevron")}</span>
         </div>
         <div class="deck-content" id="content-prac-lvl-yds" style="padding: 5px 0 15px 0;">
           <div style="padding: 10px 20px; color:var(--text-dim); font-size:0.95rem;">Soru bankasındaki testleri süre stresi olmadan, okuyarak ve cevapları inceleyerek çözün.</div>
@@ -4382,12 +4311,10 @@ function checkPracticeAnswers() {
   let totalCount = activePracticeSession.questions.length;
 
   activePracticeSession.questions.forEach((q) => {
-    let userAns = document
-      .getElementById(`ans-${q.id}`)
-      .value.trim()
-      .toLowerCase();
+    const inputElem = document.getElementById(`ans-${q.id}`); // Gizli input veya gerçek input/select
+    if (!inputElem) return;
+    const userAns = inputElem.value.trim().toLowerCase();
     let isCorrect = false;
-    let inputElem = document.getElementById(`ans-${q.id}`); // Gizli input veya gerçek input/select
 
     // Temizleme (Önceki renkleri kaldır)
     if (q.type === "fill-write" || q.type === "fill-select") {
@@ -4437,7 +4364,7 @@ function checkPracticeAnswers() {
         }
       }
     } else if (q.type === "fill-write" || q.type === "fill-select") {
-      isCorrect = userAns === q.answer.toLowerCase();
+      isCorrect = userAns === String(q.answer || "").trim().toLowerCase();
       if (userAns !== "") {
         if (isCorrect) inputElem.classList.add("prac-correct");
         else inputElem.classList.add("prac-wrong");
@@ -4688,14 +4615,14 @@ function deletePracticeFromAdmin(id, source) {
 function tokenizePracHTMLLine(line) {
   if (line == null) return "";
   let html = "";
-  let safeSentence = line.replace(/'/g, "\\'").replace(/"/g, '\\"');
+  const safeSentence = jsAttr(line.replace(/<[^>]*>/g, ""));
   const parts = line.split(/(<[^>]*>|\s+)/);
   parts.forEach((token) => {
     if (!token) return;
     if (token.startsWith("<")) {
       html += token;
     } else if (/[\u0370-\u03FF]/.test(token)) {
-      let safeWord = token.replace(/'/g, "\\'").replace(/"/g, '\\"');
+      const safeWord = jsAttr(token);
       html += `<span class="tok" onclick="event.stopPropagation(); triggerWordPopup(event, '${safeWord}', '${safeSentence}')">${token}</span>`;
     } else {
       html += token;
@@ -4717,7 +4644,7 @@ function tokenizePracHTML(text) {
 function tokenizePracTextLine(line, questionsArray) {
   if (line == null) return "";
   let html = "";
-  let safeSentence = line.replace(/'/g, "\\'").replace(/"/g, '\\"');
+  const safeSentence = jsAttr(line.replace(/<[^>]*>/g, ""));
 
   const parts = line.split(/(<[^>]*>|\s+|\[\d+\])/);
 
@@ -4736,7 +4663,7 @@ function tokenizePracTextLine(line, questionsArray) {
 
       if (q && q.type === "fill-write") {
         q.isRenderedInline = true;
-        const safeAns = q.answer ? q.answer.replace(/'/g, "\\'") : "";
+        const safeAns = jsAttr(q.answer || "");
 
         html += `<span style="white-space: nowrap; display:inline-flex; align-items:center;">
                         <input type="text" class="prac-input cloze-inline-input" id="ans-${q.id}" autocomplete="off" placeholder="..." onclick="event.stopPropagation()">
@@ -4756,7 +4683,7 @@ function tokenizePracTextLine(line, questionsArray) {
     } else if (token.startsWith("<")) {
       html += token;
     } else if (/[\u0370-\u03FF]/.test(token)) {
-      let safeWord = token.replace(/'/g, "\\'").replace(/"/g, '\\"');
+      const safeWord = jsAttr(token);
       html += `<span class="tok" onclick="event.stopPropagation(); triggerWordPopup(event, '${safeWord}', '${safeSentence}')">${token}</span>`;
     } else {
       html += token;
@@ -4821,6 +4748,10 @@ function openPractice(id) {
         });
       }
       qHtml += `<input type="hidden" id="ans-${q.id}" value="">`;
+    } else if (q.type === "fill-write" || q.type === "fill-select") {
+      // Metinde [n] ile yeri belirtilmemiş boşluk sorusu burada gösterilir
+      const sentence = `${q.before || q.question || ""} [${index + 1}] ${q.after || ""}`;
+      qHtml += `<div class="prac-q-title">${index + 1}. ${tokenizePracTextLine(sentence, prac.questions)}</div>`;
     }
     qHtml += `</div>`;
   });
@@ -5176,21 +5107,15 @@ function loadPracticeToAdminForm(id, source) {
 function clearReader() {
   const readerDiv = document.getElementById("reader");
   if (readerDiv) {
-    // Eğer o an okunan bir ses varsa anında sustur
-    if (typeof stopTTS === "function") {
-      stopTTS();
-    } else if ("speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-
-    // Ekrana basılan metni tamamen sil
+    // Okunan ses ve açık kelime penceresi metinle birlikte kapansın
+    closePopup();
     readerDiv.innerHTML = "";
+    readerDiv.style.display = "none";
 
     // (İsteğe bağlı) Eğer "Kendi Metnimi Gir" kutusunu da silsin isterseniz:
     // const inputText = document.getElementById('input-text');
     // if(inputText) inputText.value = '';
 
-    showToastMessage("🧹 Okuma alanı temizlendi.");
   }
 }
 
@@ -5199,33 +5124,27 @@ function clearReader() {
  * ========================================== */
 
 // Sayfa yüklendiğinde kullanıcının tercihini hafızadan çek ve uygula
-function initTheme() {
-  const savedTheme = localStorage.getItem("y_theme") || "light"; // Varsayılan: aydınlık
+function applyTheme(isLight) {
+  document.body.classList.toggle("light-theme", isLight);
   const themeBtn = document.getElementById("theme-toggle-btn");
-
-  if (savedTheme === "light") {
-    document.body.classList.add("light-theme");
-    if (themeBtn) themeBtn.textContent = "🌙"; // Açık temadaysa Ay ikonu göster
-  } else {
-    document.body.classList.remove("light-theme");
-    if (themeBtn) themeBtn.textContent = "☀️"; // Karanlık temadaysa Güneş ikonu göster
+  if (themeBtn) {
+    const label = isLight ? "Koyu temaya geç" : "Açık temaya geç";
+    themeBtn.title = label;
+    themeBtn.setAttribute("aria-label", label);
   }
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = isLight ? "#ffffff" : "#141b27";
+}
+
+function initTheme() {
+  applyTheme((localStorage.getItem("y_theme") || "light") === "light");
 }
 
 // Butona tıklandığında temayı değiştir
 function toggleTheme() {
-  const isLight = document.body.classList.toggle("light-theme");
-  const themeBtn = document.getElementById("theme-toggle-btn");
-
-  if (isLight) {
-    localStorage.setItem("y_theme", "light");
-    if (themeBtn) themeBtn.textContent = "🌙";
-    showToastMessage("☀️ Açık temaya geçildi.");
-  } else {
-    localStorage.setItem("y_theme", "dark");
-    if (themeBtn) themeBtn.textContent = "☀️";
-    showToastMessage("🌙 Karanlık temaya geçildi.");
-  }
+  const isLight = !document.body.classList.contains("light-theme");
+  localStorage.setItem("y_theme", isLight ? "light" : "dark");
+  applyTheme(isLight);
 }
 
 // Sistemi başlattığımızda temayı kontrol etmesini sağla
@@ -5382,7 +5301,7 @@ setInterval(() => {
 }, 2000);
 
 
-window.GLOBAL_LESSONS = JSON.parse(localStorage.getItem('y_lessons_db')) || [];
+try { window.GLOBAL_LESSONS = JSON.parse(localStorage.getItem('y_lessons_db')) || []; } catch (e) { window.GLOBAL_LESSONS = []; }
 
 /* ==========================================
  * YDS / SINAV SİSTEMİ VERİ ÇEKME VE ÇİZDİRME MOTORU
@@ -5423,13 +5342,13 @@ window.renderExamLibrary = function() {
                       <div style="color:var(--text); font-weight:bold; font-size:1.1rem;">${cat}</div>
                       <div style="color:var(--text-dim); font-size:0.9rem;">Toplam ${qCount} Soru</div>
                     </div>
-                    <button class="main-btn" style="padding: 10px 20px; background:var(--accent);" onclick="startExamSession('${examName}', '${cat}')">Sınava Başla ➔</button>
+                    <button class="main-btn" style="padding: 10px 20px; background:var(--accent);" onclick="startExamSession('${jsAttr(examName)}', '${jsAttr(cat)}')">Başla</button>
                   </div>`;
     });
     
-    html += `<div class="deck-section" style="margin-bottom:15px; border: 1px solid var(--border);">
-               <div class="deck-header" onclick="toggleAccordion('${safeExamId}')" style="font-size: 1.15rem; padding: 18px 20px; background:var(--surface-alt);">
-                 <strong>📂 ${examName}</strong><span class="deck-arrow" id="arrow-${safeExamId}">▼</span>
+    html += `<div class="deck-section" >
+               <div class="deck-header" onclick="toggleAccordion('${safeExamId}')">
+                 <strong>${escHtml(examName)} <span class="count">${examQuestions.length} soru</span></strong><span class="deck-arrow" id="arrow-${safeExamId}">${icon("chevron")}</span>
                </div>
                <div class="deck-content" id="content-${safeExamId}" style="padding: 15px;">${catHtml}</div>
              </div>`;
@@ -5494,14 +5413,14 @@ window.fetchExamData = async function() {
 
 // 3. SİSTEMİ GARANTİYE ALMAK İÇİN OTOMATİK TETİKLEYİCİ (Dosyanın en altı)
 setTimeout(() => {
-    window.fetchExamData();
+    if (!window.GLOBAL_SORU_BANKASI.length) window.fetchExamData();
 }, 1500);
 
 /* ==========================================
  * KONU ANLATIMI - YOUTUBE DESTEKLİ MOTOR
  * ========================================== */
 
-window.GLOBAL_LESSONS = JSON.parse(localStorage.getItem('y_lessons_db')) || [];
+try { window.GLOBAL_LESSONS = JSON.parse(localStorage.getItem('y_lessons_db')) || []; } catch (e) { window.GLOBAL_LESSONS = []; }
 
 window.persistLessonsDb = async function () {
     try {
@@ -5837,12 +5756,12 @@ window.renderLessonLibrary = function(searchQuery = "") {
                 ? `openLesson('${safeLessonId}')`
                 : `window.open('${l.link}', '_blank')`;
             const actionText = isYouTube
-                ? "📺 Videoyu İzle ➔"
-                : ((isAssetFile || isEmbeddableRemote || hasInlineEmbedTag) ? "📄 Dosyayı Aç ➔" : (l.link ? "🔗 Kaynağa Git ➔" : "📖 Dersi Oku ➔"));
+                ? "Videoyu izle"
+                : ((isAssetFile || isEmbeddableRemote || hasInlineEmbedTag) ? "Dosyayı aç" : (l.link ? "Kaynağa git" : "Dersi oku"));
             const snippetHtml = row.snippet ? `<div style="color:var(--text-dim); font-size:0.82rem; line-height:1.4; margin-bottom:8px;">${escapeHtml(row.snippet)}</div>` : "";
 
             cardsHtml += `
-            <div class="text-card" onclick="${clickAction}" style="border-color: var(--accent);">
+            <div class="text-card" onclick="${clickAction}">
                 <div class="text-card-title" style="margin-bottom:8px;">${l.title}</div>
                 ${snippetHtml}
                 <div class="text-card-play" style="color:var(--accent); font-size:0.9rem;">${actionText}</div>
@@ -5856,10 +5775,10 @@ window.renderLessonLibrary = function(searchQuery = "") {
         const autoOpenStyle = searchQuery.trim() !== "" ? "display:block;" : "";
 
         html += `
-        <div class="deck-section" style="margin-bottom:15px; border: 1px solid var(--border);">
-            <div class="deck-header" onclick="toggleAccordion('${safeCatId}')" style="font-size: 1.15rem; padding: 18px 20px; background: var(--surface-alt);">
-                <strong>📂 ${cat} <span style="color:var(--text-dim); font-size:0.9rem; font-weight:normal;">(${lessonsInCat.length} Konu)</span></strong>
-                <span class="deck-arrow ${autoOpenClass}" id="arrow-${safeCatId}">▼</span>
+        <div class="deck-section" >
+            <div class="deck-header" onclick="toggleAccordion('${safeCatId}')">
+                <strong>${cat} <span class="count">${lessonsInCat.length} konu</span></strong>
+                <span class="deck-arrow ${autoOpenClass}" id="arrow-${safeCatId}">${icon("chevron")}</span>
             </div>
             <div class="deck-content ${autoOpenClass}" id="content-${safeCatId}" style="padding: 15px; ${autoOpenStyle}">
                 ${cardsHtml}
@@ -6111,7 +6030,7 @@ window.closeLessonView = function() {
     const gridContainer = document.getElementById('lessons-grid-container');
     
     if (viewArea) viewArea.style.display = 'none';
-    if (gridContainer) gridContainer.style.display = 'grid';
+    if (gridContainer) gridContainer.style.display = 'block';
 };
 
 // YARDIMCI FONKSİYON: YouTube Linkinden ID Çıkarma
@@ -6184,7 +6103,7 @@ window.deleteLesson = function(id) {
 /* ==========================================
  * SEKMELERİ GİZLE/GÖSTER MOTORU
  * ========================================== */
-const MAIN_TAB_IDS = ['read', 'video', 'media', 'dict', 'exam', 'practice', 'quiz', 'chat', 'lessons', 'kurs'];
+const MAIN_TAB_IDS = ['read', 'video', 'media', 'dict', 'exam', 'practice', 'quiz', 'chat', 'lessons', 'kurs', 'review'];
 const MAIN_TAB_STORAGE_KEY = 'y_main_tab';
 
 /** #/kurs veya #kurs biçimi */
@@ -6217,6 +6136,7 @@ function parseMainTabFromPathname() {
             lessons: 'lessons', 'konu-anlatimi': 'lessons',
             chat: 'chat', 'ai-sohbet': 'chat',
             kurs: 'kurs',
+            review: 'review', tekrar: 'review',
         };
         const tab = slugMap[last];
         if (tab && MAIN_TAB_IDS.includes(tab)) return tab;
@@ -6302,11 +6222,14 @@ window.switchMainTab = function (tabName, opts) {
         if (tabName === 'lessons') {
             const gridContainer = document.getElementById('lessons-grid-container');
             const viewArea = document.getElementById('lesson-view-area');
-            if (gridContainer) gridContainer.style.display = 'grid';
+            if (gridContainer) gridContainer.style.display = 'block';
             if (viewArea) viewArea.style.display = 'none';
         }
         if (tabName === 'quiz' && typeof populateDeckSelects === 'function') {
             populateDeckSelects();
+        }
+        if (tabName === 'review' && typeof window.renderReviewHome === 'function') {
+            window.renderReviewHome();
         }
         if (tabName === 'practice') {
             if (typeof renderPracticeLibrary === 'function') renderPracticeLibrary();

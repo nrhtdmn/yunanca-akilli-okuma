@@ -227,7 +227,6 @@ function ingestUsersDoc(doc) {
     return;
   }
   const cloudUsers = doc.data();
-  console.log("☁️ Firebase'den gelen kullanıcı verisi:", cloudUsers);
   Object.assign(window.dbUsers, cloudUsers);
   window.__usersDocSyncedFromFirestore = true;
 
@@ -841,6 +840,8 @@ async function fetchFromFirebase() {
   if (!window.useFirebase) {
     if (typeof window.initFirebaseAuth === "function") window.initFirebaseAuth();
     finishInit();
+    // Konu listesi site dosyasından gelir; bulut kapalıyken de yüklensin
+    if (window.USE_STATIC_LESSONS_DB) await fetchLessonsFromStaticDb();
     return;
   }
   // window ile helpers let'leri tekrar hizala (başka bir betik sırası değişirse diye)

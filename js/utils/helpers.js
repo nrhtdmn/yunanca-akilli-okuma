@@ -43,189 +43,41 @@ const LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2","YDS"];
 let currentTextCategory = "Tümü";
 let currentVideoCategory = "Tümü";
 
-const METIN_KATALOGU = [
-  { id: "hikaye-2", title: "Okuma Parçası (1)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-3", title: "Okuma Parçası (2)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-4", title: "Okuma Parçası (3)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-5", title: "Okuma Parçası (4)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-6", title: "Okuma Parçası (5)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-7", title: "Okuma Parçası (6)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-8", title: "Okuma Parçası (7)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-9", title: "Okuma Parçası (8)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-10", title: "Okuma Parçası (9)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-11", title: "Okuma Parçası (10)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-12", title: "Okuma Parçası (11)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-13", title: "Okuma Parçası (12)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-14", title: "Okuma Parçası (13)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-15", title: "Okuma Parçası (14)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-16", title: "Okuma Parçası (15)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-17", title: "Okuma Parçası (16)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-18", title: "Okuma Parçası (17)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-19", title: "Okuma Parçası (18)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-20", title: "Okuma Parçası (19)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-21", title: "Okuma Parçası (20)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-22", title: "Okuma Parçası (21)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-23", title: "Okuma Parçası (22)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-24", title: "Okuma Parçası (23)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-25", title: "Okuma Parçası (24)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-26", title: "Okuma Parçası (25)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-27", title: "Okuma Parçası (26)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-28", title: "Okuma Parçası (27)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-29", title: "Okuma Parçası (28)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-30", title: "Okuma Parçası (29)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-31", title: "Okuma Parçası (30)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-32", title: "Okuma Parçası (31)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-33", title: "Okuma Parçası (32)", level: "A1", category: "📖 Hikaye" },
-  { id: "hikaye-34", title: "Okuma Parçası (33)", level: "A1", category: "📖 Hikaye" },
-  { id: "A2-okuma-parcasi-1", title: "A2 Okuma Parçası (1)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-2", title: "A2 Okuma Parçası (2)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-3", title: "A2 Okuma Parçası (3)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-4", title: "A2 Okuma Parçası (4)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-5", title: "A2 Okuma Parçası (5)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-6", title: "A2 Okuma Parçası (6)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-7", title: "A2 Okuma Parçası (7)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-8", title: "A2 Okuma Parçası (8)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-9", title: "A2 Okuma Parçası (9)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-10", title: "A2 Okuma Parçası (10)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-11", title: "A2 Okuma Parçası (11)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-12", title: "A2 Okuma Parçası (12)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-13", title: "A2 Okuma Parçası (13)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-14", title: "A2 Okuma Parçası (14)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-15", title: "A2 Okuma Parçası (15)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-16", title: "A2 Okuma Parçası (16)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-17", title: "A2 Okuma Parçası (17)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-18", title: "A2 Okuma Parçası (18)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-19", title: "A2 Okuma Parçası (19)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-20", title: "A2 Okuma Parçası (20)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-21", title: "A2 Okuma Parçası (21)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-22", title: "A2 Okuma Parçası (22)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-23", title: "A2 Okuma Parçası (23)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-24", title: "A2 Okuma Parçası (24)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-25", title: "A2 Okuma Parçası (25)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-26", title: "A2 Okuma Parçası (26)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-27", title: "A2 Okuma Parçası (27)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-28", title: "A2 Okuma Parçası (28)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-29", title: "A2 Okuma Parçası (29)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-30", title: "A2 Okuma Parçası (30)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-31", title: "A2 Okuma Parçası (31)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-32", title: "A2 Okuma Parçası (32)", level: "A2", category: "📖 Hikaye" },
-{ id: "A2-okuma-parcasi-33", title: "A2 Okuma Parçası (33)", level: "A2", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-1", title: "B1 Okuma Parçası (1)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-2", title: "B1 Okuma Parçası (2)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-3", title: "B1 Okuma Parçası (3)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-4", title: "B1 Okuma Parçası (4)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-5", title: "B1 Okuma Parçası (5)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-6", title: "B1 Okuma Parçası (6)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-7", title: "B1 Okuma Parçası (7)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-8", title: "B1 Okuma Parçası (8)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-9", title: "B1 Okuma Parçası (9)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-10", title: "B1 Okuma Parçası (10)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-11", title: "B1 Okuma Parçası (11)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-12", title: "B1 Okuma Parçası (12)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-13", title: "B1 Okuma Parçası (13)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-14", title: "B1 Okuma Parçası (14)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-15", title: "B1 Okuma Parçası (15)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-16", title: "B1 Okuma Parçası (16)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-17", title: "B1 Okuma Parçası (17)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-18", title: "B1 Okuma Parçası (18)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-19", title: "B1 Okuma Parçası (19)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-20", title: "B1 Okuma Parçası (20)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-21", title: "B1 Okuma Parçası (21)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-22", title: "B1 Okuma Parçası (22)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-23", title: "B1 Okuma Parçası (23)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-24", title: "B1 Okuma Parçası (24)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-25", title: "B1 Okuma Parçası (25)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-26", title: "B1 Okuma Parçası (26)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-27", title: "B1 Okuma Parçası (27)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-28", title: "B1 Okuma Parçası (28)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-29", title: "B1 Okuma Parçası (29)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-30", title: "B1 Okuma Parçası (30)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-31", title: "B1 Okuma Parçası (31)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-32", title: "B1 Okuma Parçası (32)", level: "B1", category: "📖 Hikaye" },
-{ id: "B1-okuma-parcasi-33", title: "B1 Okuma Parçası (33)", level: "B1", category: "📖 Hikaye" },
-{ id: "B2-okuma-parcasi-1", title: "B2 Okuma Parçası (1)", level: "B2", category: "📖 Hikaye" },
-{ id: "B2-okuma-parcasi-2", title: "B2 Okuma Parçası (2)", level: "B2", category: "📖 Hikaye" },
-{ id: "B2-okuma-parcasi-3", title: "B2 Okuma Parçası (3)", level: "B2", category: "📖 Hikaye" },
-{ id: "B2-okuma-parcasi-4", title: "B2 Okuma Parçası (4)", level: "B2", category: "📖 Hikaye" },
-{ id: "B2-okuma-parcasi-5", title: "B2 Okuma Parçası (5)", level: "B2", category: "📖 Hikaye" },
-{ id: "B2-okuma-parcasi-6", title: "B2 Okuma Parçası (6)", level: "B2", category: "📖 Hikaye" },
-{ id: "B2-okuma-parcasi-7", title: "B2 Okuma Parçası (7)", level: "B2", category: "📖 Hikaye" },
-{ id: "B2-okuma-parcasi-8", title: "B2 Okuma Parçası (8)", level: "B2", category: "📖 Hikaye" },
-{ id: "B2-okuma-parcasi-9", title: "B2 Okuma Parçası (9)", level: "B2", category: "📖 Hikaye" },
-{ id: "B2-okuma-parcasi-10", title: "B2 Okuma Parçası (10)", level: "B2", category: "📖 Hikaye" },
-{ id: "B2-okuma-parcasi-11", title: "B2 Okuma Parçası (11)", level: "B2", category: "📖 Hikaye" },
-{ id: "B2-okuma-parcasi-12", title: "B2 Okuma Parçası (12)", level: "B2", category: "📖 Hikaye" },
-{ id: "B2-okuma-parcasi-13", title: "B2 Okuma Parçası (13)", level: "B2", category: "📖 Hikaye" },
-{ id: "B2-okuma-parcasi-14", title: "B2 Okuma Parçası (14)", level: "B2", category: "📖 Hikaye" },
-{ id: "B2-okuma-parcasi-15", title: "B2 Okuma Parçası (15)", level: "B2", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-1", title: "C1 Okuma Parçası (1)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-2", title: "C1 Okuma Parçası (2)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-3", title: "C1 Okuma Parçası (3)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-4", title: "C1 Okuma Parçası (4)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-5", title: "C1 Okuma Parçası (5)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-6", title: "C1 Okuma Parçası (6)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-7", title: "C1 Okuma Parçası (7)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-8", title: "C1 Okuma Parçası (8)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-9", title: "C1 Okuma Parçası (9)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-10", title: "C1 Okuma Parçası (10)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-11", title: "C1 Okuma Parçası (11)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-12", title: "C1 Okuma Parçası (12)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-13", title: "C1 Okuma Parçası (13)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-14", title: "C1 Okuma Parçası (14)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-15", title: "C1 Okuma Parçası (15)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-16", title: "C1 Okuma Parçası (16)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-17", title: "C1 Okuma Parçası (17)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-18", title: "C1 Okuma Parçası (18)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-19", title: "C1 Okuma Parçası (19)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-20", title: "C1 Okuma Parçası (20)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-21", title: "C1 Okuma Parçası (21)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-22", title: "C1 Okuma Parçası (22)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-23", title: "C1 Okuma Parçası (23)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-24", title: "C1 Okuma Parçası (24)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-25", title: "C1 Okuma Parçası (25)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-26", title: "C1 Okuma Parçası (26)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-27", title: "C1 Okuma Parçası (27)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-28", title: "C1 Okuma Parçası (28)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-29", title: "C1 Okuma Parçası (29)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-30", title: "C1 Okuma Parçası (30)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-31", title: "C1 Okuma Parçası (31)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-32", title: "C1 Okuma Parçası (32)", level: "C1", category: "📖 Hikaye" },
-{ id: "C1-okuma-parcasi-33", title: "C1 Okuma Parçası (33)", level: "C1", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-1", title: "C2 Okuma Parçası (1)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-2", title: "C2 Okuma Parçası (2)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-3", title: "C2 Okuma Parçası (3)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-4", title: "C2 Okuma Parçası (4)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-5", title: "C2 Okuma Parçası (5)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-6", title: "C2 Okuma Parçası (6)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-7", title: "C2 Okuma Parçası (7)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-8", title: "C2 Okuma Parçası (8)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-9", title: "C2 Okuma Parçası (9)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-10", title: "C2 Okuma Parçası (10)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-11", title: "C2 Okuma Parçası (11)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-12", title: "C2 Okuma Parçası (12)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-13", title: "C2 Okuma Parçası (13)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-14", title: "C2 Okuma Parçası (14)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-15", title: "C2 Okuma Parçası (15)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-16", title: "C2 Okuma Parçası (16)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-17", title: "C2 Okuma Parçası (17)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-18", title: "C2 Okuma Parçası (18)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-19", title: "C2 Okuma Parçası (19)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-20", title: "C2 Okuma Parçası (20)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-21", title: "C2 Okuma Parçası (21)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-22", title: "C2 Okuma Parçası (22)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-23", title: "C2 Okuma Parçası (23)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-24", title: "C2 Okuma Parçası (24)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-25", title: "C2 Okuma Parçası (25)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-26", title: "C2 Okuma Parçası (26)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-27", title: "C2-okuma-parcasi-27", title: "C2 Okuma Parçası (27)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-28", title: "C2 Okuma Parçası (28)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-29", title: "C2 Okuma Parçası (29)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-30", title: "C2 Okuma Parçası (30)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-31", title: "C2 Okuma Parçası (31)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-32", title: "C2 Okuma Parçası (32)", level: "C2", category: "📖 Hikaye" },
-{ id: "C2-okuma-parcasi-33", title: "C2 Okuma Parçası (33)", level: "C2", category: "📖 Hikaye" }
-];
+/** Seviye -> kaç okuma parçası var (ornek-metinler klasörüyle birebir aynı olmalı) */
+const METIN_ADETLERI = { A2: 33, B1: 15, B2: 33, C1: 33, C2: 33 };
 
+const METIN_KATALOGU = (function () {
+  const titles = typeof METIN_BASLIKLARI !== "undefined" ? METIN_BASLIKLARI : {};
+  const make = (id, level, no) => {
+    const info = titles[id] || [];
+    return {
+      id: id,
+      no: no,
+      title: info[0] || `${level} Okuma Parçası (${no})`,
+      words: info[1] || 0,
+      level: level,
+      category: "📖 Hikaye",
+    };
+  };
+  const list = [];
+  for (let n = 2; n <= 34; n++) list.push(make("hikaye-" + n, "A1", n - 1));
+  Object.keys(METIN_ADETLERI).forEach((level) => {
+    for (let n = 1; n <= METIN_ADETLERI[level]; n++) {
+      list.push(make(`${level}-okuma-parcasi-${n}`, level, n));
+    }
+  });
+  return list;
+})();
+
+/**
+ * Metin kimliği -> dosya yolu. B1 ve üstü dosyalar "Okuma-Parcasi" (büyük harfli) adlandırılmış;
+ * GitHub Pages büyük/küçük harfe duyarlı olduğu için ad birebir tutmalı. Kimlikler değişmez,
+ * çünkü tamamlanan okumalar bu kimlikle kaydediliyor.
+ */
+function sampleTextPath(id) {
+  const file = String(id).replace(/^(B1|B2|C1|C2)-okuma-parcasi-/, "$1-Okuma-Parcasi-");
+  return `ornek-metinler/${file}.txt`;
+}
 
 const VIDEO_KATALOGU = [
   { id: "0HbdNP29F-o", title: " İşte kolay hamurla mükemmel morina balığı nasıl yapılır – Patatesli veya ekmekli kolay Skordalia", level: "A2 - B1", category: "🎬 Yemek Tarifleri" },
@@ -280,7 +132,9 @@ let activePracticeSession = null; // Aktif alıştırma oturumunu tutar
 function showToastMessage(msg) {
   const toast = document.getElementById('toast');
   toast.textContent = msg; toast.style.display = "block";
-  setTimeout(() => toast.style.display="none", 3000);
+  // Önceki bildirimin zamanlayıcısı yenisini erken kapatmasın
+  clearTimeout(showToastMessage._timer);
+  showToastMessage._timer = setTimeout(() => toast.style.display="none", 3500);
 }
 
 function getGreekPhonetics(word) {
@@ -326,42 +180,27 @@ function startRealClock() {
   }, 1000);
 }
 
-function tokenizeForExamInteractive(text) {
-  let html = '';
-  let safeSentence = text.replace(/'/g, "\\'").replace(/"/g, '\\"'); 
-  text.split(/(\s+)/).forEach(token => {
-    if (/[\u0370-\u03FF]/.test(token)) {
-      let safeWord = token.replace(/'/g, "\\'").replace(/"/g, '\\"');
-      html += `<span class="tok" onclick="examTokenClicked(event, '${safeWord}', '${safeSentence}')">${token}</span>`;
-    } else {
-      html += token;
-    }
-  });
-  return html;
+/** Metni HTML içinde güvenle göstermek için */
+function escHtml(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
-function tokenizePracHTML(text) {
-  if (!text) return "";
-  // [1], [2] gibi yapıları Kloze test için görsel dairelere çevir
-  let processedText = text.replace(/\[(\d+)\]/g, '<span style="display:inline-flex; align-items:center; justify-content:center; background-color:var(--accent); color:white; width:22px; height:22px; border-radius:50%; font-size:0.85rem; font-weight:bold; margin:0 4px; vertical-align:middle; box-shadow:0 2px 4px rgba(0,0,0,0.3); pointer-events:none;">$1</span>');
-  
-  let html = '';
-  let safeSentence = processedText.replace(/'/g, "\\'").replace(/"/g, '\\"'); 
-  
-  const parts = processedText.split(/(<[^>]*>|\s+)/);
-  
-  parts.forEach(token => {
-    if (!token) return;
-    if (token.startsWith('<')) {
-      html += token;
-    } else if (/[\u0370-\u03FF]/.test(token)) {
-      let safeWord = token.replace(/'/g, "\\'").replace(/"/g, '\\"');
-      html += `<span class="tok" onclick="event.stopPropagation(); triggerWordPopup(event, '${safeWord}', '${safeSentence}')">${token}</span>`;
-    } else {
-      html += token;
-    }
-  });
-  return html;
+/** onclick="fn('...')" içine konacak metni kaçışlar (tırnak, ters bölü, satır sonu) */
+function jsAttr(s) {
+  return escHtml(
+    String(s == null ? "" : s)
+      .replace(/\\/g, "\\\\")
+      .replace(/'/g, "\\'")
+      .replace(/\r?\n/g, " "),
+  );
 }
 
-
+/** index.html içindeki SVG ikon setinden ikon döndürür */
+function icon(name) {
+  return `<svg class="ic" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+}

@@ -1,174 +1,118 @@
-@import url('https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600;7..72,700&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
-
+/* Tema değişkenleri ve temel kurallar. Koyu tema varsayılan; body.light-theme açık temadır. */
 :root {
-  /* KOYU TEMA (VARSAYILAN) — Ege mavisi + sıcak altın */
-  --bg: #0a0e17;
-  --bg-glow: radial-gradient(1200px 600px at 10% -10%, rgba(47, 110, 210, 0.22), transparent 55%),
-    radial-gradient(900px 500px at 90% 0%, rgba(212, 168, 67, 0.12), transparent 50%),
-    radial-gradient(800px 400px at 50% 100%, rgba(47, 110, 210, 0.08), transparent 60%);
-  --surface: #121826;
-  --surface-alt: #0c111c;
-  --surface-elevated: #1a2234;
-  --border: #2a3348;
-  --border-strong: #3a4660;
-  --accent: #3d8bfd;
-  --accent-soft: rgba(61, 139, 253, 0.14);
-  --accent-hover: #2b78e6;
-  --accent2: #e0b84d;
-  --accent2-soft: rgba(224, 184, 77, 0.14);
-  --text: #eef1f7;
-  --text-dim: #9aa3b5;
-  --success: #3ecf8e;
-  --error: #f07178;
-  --shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
-  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.22);
-  --transition: all 0.22s ease;
-  --tts-color: #7c9cff;
-  --tts-active-bg: #e0b84d;
-  --radius: 14px;
-  --radius-sm: 10px;
-  --header-h: auto;
-  --font-ui: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
-  --font-display: 'Literata', Georgia, 'Times New Roman', serif;
-  --focus-ring: 0 0 0 3px rgba(61, 139, 253, 0.35);
+  --bg: #101722;
+  --surface: #17202e;
+  --surface-alt: #1d2838;
+  --surface-elevated: #1d2838;
+  --border: #2b384b;
+  --border-strong: #42536b;
+  --accent: #6fa8ff;
+  --accent-fill: #2f6fdb;
+  --accent-soft: rgba(111, 168, 255, 0.13);
+  --accent-hover: #3b7ce9;
+  --accent2: #e3b95a;
+  --accent2-soft: rgba(227, 185, 90, 0.16);
+  --text: #e9eef6;
+  --text-dim: #a0adc0;
+  --success: #5cc894;
+  --error: #f2858b;
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+  --shadow-sm: none;
+  --transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  --tts-color: var(--accent);
+  --tts-active-bg: #e3b95a;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --font-ui: "Commissioner", "Segoe UI", system-ui, sans-serif;
+  --font-reading: "Literata", Georgia, "Times New Roman", serif;
+  --font-display: var(--font-ui);
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
+  color-scheme: dark;
 }
 
 body.light-theme {
-  --bg: #eef2f8;
-  --bg-glow: radial-gradient(1100px 520px at 8% -8%, rgba(37, 99, 235, 0.12), transparent 55%),
-    radial-gradient(800px 420px at 95% 0%, rgba(180, 140, 40, 0.1), transparent 50%);
+  --bg: #f4f6f9;
   --surface: #ffffff;
-  --surface-alt: #f4f7fb;
+  --surface-alt: #f4f6f9;
   --surface-elevated: #ffffff;
-  --border: #d5dde8;
-  --border-strong: #b8c4d6;
-  --accent: #1d6ef5;
-  --accent-soft: rgba(29, 110, 245, 0.1);
-  --accent-hover: #1558c7;
-  --accent2: #c9a227;
-  --accent2-soft: rgba(201, 162, 39, 0.12);
-  --text: #152033;
-  --text-dim: #5c6b82;
-  --success: #15803d;
-  --error: #dc3545;
-  --shadow: 0 8px 24px rgba(21, 32, 51, 0.08);
-  --shadow-sm: 0 2px 8px rgba(21, 32, 51, 0.06);
-  --tts-color: #4f46e5;
-  --tts-active-bg: #f5d76e;
+  --border: #dce2ea;
+  --border-strong: #b4c0cf;
+  --accent: #1553b5;
+  --accent-fill: #1553b5;
+  --accent-soft: #e6eefb;
+  --accent-hover: #0f4295;
+  --accent2: #8a6100;
+  --accent2-soft: #fbf0d2;
+  --text: #17233a;
+  --text-dim: #56647a;
+  --success: #17734a;
+  --error: #b92f3a;
+  --shadow: 0 12px 32px rgba(23, 35, 58, 0.16);
+  --tts-active-bg: #ffe08a;
+  color-scheme: light;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 76px;
   -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background-color: var(--bg);
-  background-image:
-    var(--bg-glow),
-    repeating-linear-gradient(
-      -12deg,
-      transparent,
-      transparent 48px,
-      rgba(61, 139, 253, 0.015) 48px,
-      rgba(61, 139, 253, 0.015) 49px
-    );
-  background-attachment: fixed;
+  background: var(--bg);
   color: var(--text);
   font-family: var(--font-ui);
-  padding: 0;
-  line-height: 1.6;
-  padding-bottom: 220px;
-  min-height: 100vh;
   font-size: 16px;
-  font-weight: 400;
-  letter-spacing: 0.01em;
-  transition: background-color 0.3s ease, color 0.3s ease;
+  line-height: 1.55;
+  min-height: 100vh;
   -webkit-font-smoothing: antialiased;
 }
 
-body.focus-mode { background: var(--surface-alt); background-image: none; }
-body.focus-mode header,
-body.focus-mode .cloud-sync-panel,
-body.focus-mode .tts-panel,
-body.focus-mode .user-profile-header,
-body.focus-mode .app-footer-bar,
-body.focus-mode .skip-link { display: none !important; }
+button, input, select, textarea { font-family: inherit; }
+h1, h2, h3, h4 { line-height: 1.3; text-wrap: balance; }
+img { max-width: 100%; }
 
-::selection {
-  background: rgba(61, 139, 253, 0.35);
-  color: var(--text);
+.ic { width: 1.25em; height: 1.25em; flex-shrink: 0; vertical-align: -0.25em; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
+::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); }
 
-/* Skip link */
+:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
 .skip-link {
   position: absolute;
   left: 12px;
-  top: -48px;
+  top: -60px;
   z-index: 100001;
-  background: var(--accent);
+  background: var(--accent-fill);
   color: #fff;
   padding: 10px 16px;
-  border-radius: 8px;
-  font-weight: 700;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
   text-decoration: none;
-  transition: top 0.2s ease;
 }
-.skip-link:focus {
-  top: 12px;
-}
+.skip-link:focus { top: 12px; }
 
-/* ==========================================
- * SELECT / OPTION TEMA
- * ========================================== */
-select,
-select option,
-option,
-optgroup {
-  background-color: var(--surface-alt) !important;
+select, option, optgroup {
+  background-color: var(--surface) !important;
   color: var(--text) !important;
 }
 
-#wp-deck-select,
-#wp-deck-select option,
-#admin-prac-level,
-#admin-prac-level option,
-#quiz-deck-select,
-#quiz-limit-select,
-#quiz-mode-select,
-#deck-view-select {
-  background-color: var(--surface-alt) !important;
-  color: var(--text) !important;
-  border: 1px solid var(--border) !important;
-  background-image: none !important;
-}
-
-select:focus,
-#wp-deck-select:focus,
-#admin-prac-level:focus {
-  border-color: var(--accent) !important;
-  outline: none !important;
-  box-shadow: var(--focus-ring);
-}
-
-.deck-header,
-.deck-header[style] {
-  background: var(--surface-alt) !important;
-}
-
-div[style*="background:#090b10"],
-div[style*="background: #090b10"] {
-  background: var(--surface-alt) !important;
-}
-
-.deck-header:hover,
-.deck-header[style]:hover {
-  filter: brightness(1.12);
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
