@@ -5661,7 +5661,7 @@ window.deleteLesson = function(id) {
 /* ==========================================
  * SEKMELERİ GİZLE/GÖSTER MOTORU
  * ========================================== */
-const MAIN_TAB_IDS = ['learn', 'profile', 'read', 'video', 'media', 'dict', 'exam', 'practice', 'quiz', 'chat', 'lessons', 'kurs', 'review'];
+const MAIN_TAB_IDS = ['learn', 'videoders', 'profile', 'read', 'video', 'media', 'dict', 'exam', 'practice', 'quiz', 'chat', 'lessons', 'kurs', 'review'];
 const MAIN_TAB_STORAGE_KEY = 'y_main_tab';
 
 /** #/kurs veya #kurs biçimi */
@@ -5788,6 +5788,7 @@ window.switchMainTab = function (tabName, opts) {
             populateDeckSelects();
         }
         if (tabName === 'learn' && typeof window.renderLearnHome === 'function') window.renderLearnHome();
+        if (tabName === 'videoders' && typeof window.renderVideoDersler === 'function') window.renderVideoDersler();
         if (tabName === 'profile' && typeof window.renderProfile === 'function') window.renderProfile();
         if (tabName === 'review' && typeof window.renderReviewHome === 'function') {
             window.renderReviewHome();

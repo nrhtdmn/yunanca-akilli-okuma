@@ -1188,3 +1188,13 @@
 .kurs-palette .is-answered { background: var(--accent-soft); }
 .kurs-palette [aria-current] { border: 2px solid var(--accent); }
 [hidden] { display: none !important; }
+
+/* === VİDEO DERSLER === */
+.vders-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 16px; margin-bottom: 32px; }
+.vders-card { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); text-decoration: none; transition: var(--transition); }
+.vders-card:hover { border-color: var(--accent); }
+.vders-card:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.vders-card strong { font-size: 1.1rem; }
+.vders-card ol { margin: 0; padding-left: 1.3em; line-height: 1.6; }
+.vders-card small { color: var(--text-dim); font-size: 0.9rem; }
+.vders-go { margin-top: auto; color: var(--accent); font-weight: 600; }

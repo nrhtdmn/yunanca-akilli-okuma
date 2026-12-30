@@ -32,7 +32,7 @@
   <link rel="stylesheet" href="css/reset.css?v=20261222c">
   <link rel="stylesheet" href="css/layout.css?v=20261222c">
   <link rel="stylesheet" href="css/components.css?v=20261222c">
-  <link rel="stylesheet" href="css/pages.css?v=20261222c">
+  <link rel="stylesheet" href="css/pages.css?v=20261230a">
 </head>
 
 <body>
@@ -46,6 +46,7 @@
     <symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/></symbol>
     <symbol id="i-cards" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="13" height="14" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></symbol>
+    <symbol id="i-board" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18M4 4v12h16V4M12 16v3M8 21l4-2 4 2M10.5 7.5l4 2.5-4 2.5z"/></symbol>
     <symbol id="i-radio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
     <symbol id="i-exam" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2h6v4H9zM9 12h6M9 16h4"/></symbol>
@@ -84,6 +85,7 @@
     <div class="nav-group" role="group" aria-labelledby="nav-g1">
       <p id="nav-g1">Öğren</p>
         <button class="main-tab-btn active" id="mtab-learn" type="button" onclick="switchMainTab('learn')"><svg class="ic" aria-hidden="true"><use href="#i-path"></use></svg><span>Dersler</span></button>
+        <button class="main-tab-btn" id="mtab-videoders" type="button" onclick="switchMainTab('videoders')"><svg class="ic" aria-hidden="true"><use href="#i-board"></use></svg><span>Video Dersler</span></button>
         <button class="main-tab-btn" id="mtab-read" type="button" onclick="switchMainTab('read')"><svg class="ic" aria-hidden="true"><use href="#i-book"></use></svg><span>Okuma Paneli</span></button>
         <button class="main-tab-btn" id="mtab-lessons" type="button" onclick="switchMainTab('lessons')"><svg class="ic" aria-hidden="true"><use href="#i-list"></use></svg><span>Konu Anlatımı</span></button>
         <button class="main-tab-btn" id="mtab-dict" type="button" onclick="switchMainTab('dict')"><svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg><span>Sözlük</span></button>
@@ -307,6 +309,14 @@
 
 
     <div id="section-learn"><div id="learn-app"></div></div>
+
+    <div id="section-videoders" style="display:none;">
+      <div class="video-setup-box">
+        <h2 class="page-title">Video Dersler</h2>
+        <p>Her ünitede konu videoları, indirilebilir çalışma kâğıdı ve kısa bir test var.</p>
+      </div>
+      <div id="vders-list"></div>
+    </div>
 
     <div id="section-profile" style="display:none;">
       <div class="video-setup-box"><h2 class="page-title">Profil</h2>
@@ -1003,17 +1013,18 @@
   <script src="js/utils/dersler.js?v=20261222c"></script>
   <script src="js/utils/helpers.js?v=20261222c"></script>
   <script src="js/utils/api.js?v=20261222c"></script>
-  <script src="js/components/menu.js?v=20261222c"></script>
+  <script src="js/components/menu.js?v=20261230a"></script>
   <script src="js/components/modal.js?v=20261222c"></script>
   <script src="js/components/slider.js?v=20261222c"></script>
   <script src="js/pages/login.js?v=20261222c"></script>
-  <script src="js/pages/home.js?v=20261222c"></script>
+  <script src="js/pages/home.js?v=20261230a"></script>
   
   <script src="js/pages/chat.js?v=20261222c"></script>
   <script src="js/pages/kurs.js?v=20261222c"></script>
 
   <script src="js/pages/review.js?v=20261222c"></script>
   <script src="js/pages/learn.js?v=20261222c"></script>
+  <script src="js/pages/video-dersler.js?v=20261230a"></script>
   <script src="js/main.js?v=20261222c"></script>
 
 
