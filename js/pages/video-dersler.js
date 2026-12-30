@@ -21,7 +21,7 @@
     const ol = oge("ol");
     x.dersler.forEach((d) => ol.append(oge("li", d)));
     a.append(ol);
-    a.append(oge("small", [x.dersler.length + " video", x.soru ? x.soru + " soruluk test" : "", x.pdf ? "çalışma kâğıdı" : ""].filter(Boolean).join(" · ")));
+    a.append(oge("small", [x.video ? x.video + " video" : x.dersler.length + " ders (videolar yakında)", x.soru ? x.soru + " soruluk test" : "", x.pdf ? "çalışma kâğıdı" : ""].filter(Boolean).join(" · ")));
     a.append(oge("span", "Üniteyi aç", "vders-go"));
     return a;
   }
