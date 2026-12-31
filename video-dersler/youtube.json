@@ -1,0 +1,29 @@
+{
+ "kanal": "https://www.youtube.com/@yunancaokulu",
+ "listeler": [
+  {
+   "seviye": "A1",
+   "liste": "PLDLKl6BQjTH0",
+   "videolar": [
+    {
+     "no": 1,
+     "id": "xm2GAlfmRHo",
+     "ad": "Yunan Alfabesi",
+     "konu": "alfabe"
+    },
+    {
+     "no": 2,
+     "id": "VtKnlY6OtQo",
+     "ad": "İki Harfle Yazılan Sesler",
+     "konu": "harf-gruplari"
+    },
+    {
+     "no": 3,
+     "id": "qxgXfwIRW1Q",
+     "ad": "Vurgu İşareti (τόνος)",
+     "konu": "vurgu"
+    }
+   ]
+  }
+ ]
+}
