@@ -1086,6 +1086,13 @@
 .learn-hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding: 24px; margin-bottom: 28px; background: var(--accent-soft); border-radius: var(--radius); }
 .learn-hero > div:first-child { flex: 1 1 320px; }
 .learn-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.telegram-card { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; padding: 18px 24px; margin-bottom: 28px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.telegram-card > div:not(.learn-hero-actions) { flex: 1 1 260px; }
+.telegram-card h3, .telegram-card p { margin: 0; }
+.telegram-card p { margin-top: 4px; color: var(--text-dim); }
+.telegram-card a { text-decoration: none; }
+.telegram-icon { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+a.main-tab-btn { text-decoration: none; }
 .learn-meter { flex: 1; height: 8px; margin: 14px 0 6px; background: color-mix(in srgb, var(--accent) 22%, transparent); border-radius: 4px; overflow: hidden; }
 .learn-meter i { display: block; height: 100%; background: var(--accent-fill); transition: width 0.25s ease; }
 .learn-path { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin: 0 0 28px; padding: 0; list-style: none; }

@@ -27,6 +27,20 @@ function looseGreek(s) {
   return String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ς/g, "σ").replace(/[.,;:!?·…'"]/g, "").replace(/\s+/g, " ").trim();
 }
 
+/* --- Telegram kanalı ve kelime botu --- */
+const TELEGRAM_KANAL = "https://t.me/+Ih6H0dl5OVtjMjg0";
+const TELEGRAM_BOT = "https://t.me/YunancaOkulu_bot?startapp";
+function telegramCard() {
+  return `<aside class="telegram-card" aria-labelledby="telegram-title">
+      <span class="telegram-icon">${icon("telegram")}</span>
+      <div><h3 id="telegram-title">Yunanca Okulu Telegram'da</h3>
+        <p>Her gün bir kelime ve küçük bir test. Kelime botuyla tekrar, flashcard, çoktan seçmeli ve yazma çalışın.</p></div>
+      <div class="learn-hero-actions">
+        <a class="main-btn" href="${TELEGRAM_KANAL}" target="_blank" rel="noopener">Kanala katıl</a>
+        <a class="secondary-btn" href="${TELEGRAM_BOT}" target="_blank" rel="noopener">Kelime botunu aç</a>
+      </div></aside>`;
+}
+
 /* --- Ana ekran --- */
 window.renderLearnHome = function () {
   const box = document.getElementById("learn-app");
@@ -43,7 +57,7 @@ window.renderLearnHome = function () {
       <div class="learn-hero-actions">
         ${next ? `<button type="button" class="main-btn" onclick="openLesson('${next.id}')">${done ? "Derse devam et" : "İlk derse başla"}</button>` : `<button type="button" class="main-btn" onclick="switchMainTab('read')">Metin oku</button>`}
         ${due ? `<button type="button" class="secondary-btn" onclick="switchMainTab('review')">Tekrar et (${due} kelime)</button>` : ""}
-      </div></div>`;
+      </div></div>${telegramCard()}`;
   let group = "";
   DERSLER.forEach((d, i) => {
     if (d.bolum !== group) {
